@@ -6,13 +6,14 @@ import Level from './Level';
 import Search from './Search';
 import Share, { CopyLink, PostButton } from './Share';
 import Skyline from './Skyline';
+import { verdictFor } from './verdict';
 import type { Note, Rating, StreamEvent } from '@/lib/types';
 
 const Line = ({ n }: { n: Note }) => (n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.text}</a> : <>{n.text}</>);
 
-/** Think, slam the gavel, count up, then stamp the rank. The report below is readable the whole time. */
+/** Think, count up, then the gavel and the stamp land together. The report below is readable the whole time. */
 type Stage = 'think' | 'slam' | 'count' | 'done';
-const NEXT: Record<Stage, [Stage, number]> = { think: ['slam', 450], slam: ['count', 380], count: ['done', 1100], done: ['done', 0] };
+const NEXT: Record<Stage, [Stage, number]> = { think: ['count', 450], count: ['slam', 1050], slam: ['done', 480], done: ['done', 0] };
 
 type Mood = 'think' | 'happy' | 'idle' | 'meh';
 const SAYS: Record<Mood, string[]> = {
@@ -80,7 +81,7 @@ export default function Trial({ username }: { username: string }) {
 
   const target = rating?.score ?? 0;
   useEffect(() => {
-    if (stage !== 'count') { setShown(stage === 'done' ? target : 0); return; }
+    if (stage !== 'count') { setShown(stage === 'think' ? 0 : target); return; }
     const start = performance.now();
     let id = requestAnimationFrame(function step(t) {
       const p = Math.min(1, Math.max(0, (t - start) / 1000));
@@ -128,7 +129,8 @@ export default function Trial({ username }: { username: string }) {
 
   const s = rating.score;
   const done = stage === 'done';
-  const mood: Mood = !done ? 'think' : s === null ? 'meh' : s >= 6.5 ? 'happy' : s >= 3.5 ? 'idle' : 'meh';
+  const stamp = verdictFor(s);
+  const mood: Mood = stage === 'think' || stage === 'count' ? 'think' : s === null ? 'meh' : s >= 6.5 ? 'happy' : s >= 3.5 ? 'idle' : 'meh';
 
   return (
     <main>
@@ -136,13 +138,15 @@ export default function Trial({ username }: { username: string }) {
         <Mesh clouds />
           <div className={`glass verdict ${stage}`}>
             <div className="who"><img src={rating.avatar} alt="" width="52" height="52" /><div><h1>{rating.login}</h1><p>{[rating.name, rating.role].filter(Boolean).join(', ')}</p></div></div>
-            <div className="score" aria-hidden>{s === null ? <b>--</b> : <><b>{shown.toFixed(1)}</b><span>/10</span></>}</div>
+            <div className="score" aria-hidden>{s === null ? <b>--</b> : <><b>{shown.toFixed(1)}</b><span>/10</span></>}<p className={`stamp ${stamp.tone}`}>{stamp.lines.map((l) => <span key={l}>{l}</span>)}</p></div>
+            {/* Eats small holes in the stamp, like a dry ink pad. */}
+            <svg className="sr" aria-hidden><filter id="worn" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="7" /><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -11 7.6" /><feComposite in="SourceGraphic" operator="in" /></filter></svg>
             <div className="rank"><h2>{rating.rank}</h2><p>{rating.line}</p></div>
-            <p className="sr" role="status">{done ? (s === null ? 'No score given' : `Score ${s} out of 10, ${rating.rank}`) : ''}</p>
+            <p className="sr" role="status">{done ? (s === null ? 'No score given' : `Score ${s} out of 10, ${rating.rank}. ${stamp.lines.join(' ')}`) : ''}</p>
             {s !== null && <ul className="trio">{rating.extra.map((x) => <li key={x.id} title={x.about}><b>{x.score.toFixed(1)}</b><span>{x.label}</span></li>)}</ul>}
             <div className="actions" ref={actions}><PostButton rating={rating} /><CopyLink rating={rating} /><a className="btn" href="#share">Get the card</a></div>
           </div>
-        <Judge thinking={stage === 'think'} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
+        <Judge thinking={stage === 'think' || stage === 'count'} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
       </section>
 
       <Breakup categories={rating.categories} />

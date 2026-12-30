@@ -66,6 +66,7 @@ Reports are reused for 24 hours and kept for 30 days, so shared links keep their
 - `components/pixels.ts` holds the owl judge as small pixel maps, shared by the page and the share card.
 - `components/engine.ts` builds those pixel maps out of 3D blocks with three.js; `components/Voxel.tsx` puts one on the page. It loads after the page, sleeps when nothing moves, and falls back to flat pixels without WebGL.
 - `components/Toggle.tsx` is the spring switch used by the night mode and the what-if score in `components/Level.tsx`.
+- `components/verdict.ts` picks the stamp from the score, for both the page and the share card.
 - `components/Trial.tsx` shows the verdict; `components/Share.tsx` writes the post and makes the image.
 
 The Geist font in `assets/` is under the SIL Open Font License. Not affiliated with GitHub.

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Category, Note } from '@/lib/types';
-import { Mesh } from './Judge';
 import { tilt } from './motion';
 import Voxel, { type Toy } from './Voxel';
 
@@ -74,7 +73,7 @@ export default function Breakup({ categories }: { categories: Category[] }) {
         <span className="btn primary">{state === 'shut' ? 'Crack it open' : 'Stand back'}</span>
       </button>}
       {open && <ul className="tiles" ref={tiles}>{categories.map((x, i) => (
-        <li key={x.id}><button data-host {...tilt} onClick={() => setExhibit(i)}>
+        <li key={x.id} data-cat={x.id}><button data-host {...tilt} onClick={() => setExhibit(i)}>
           <Voxel model={x.id} />
           <span className="name">{x.label}</span>
           <span className="points"><b>{x.score}</b> of {x.max}</span>
@@ -83,8 +82,8 @@ export default function Breakup({ categories }: { categories: Category[] }) {
       ))}</ul>}
 
       <dialog ref={dialog} onClose={() => setExhibit(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-labelledby="exhibit">
-        {c && <article>
-          <button className="face" onClick={() => big.current?.burst?.(1.2)} aria-label="Knock the model apart"><Mesh /><Voxel model={c.id} drag ref={big} /></button>
+        {c && <article data-cat={c.id}>
+          <button className="face" onClick={() => big.current?.burst?.(1.2)} aria-label="Knock the model apart"><Voxel model={c.id} drag ref={big} /></button>
           <div className="proof" key={c.id}>
             <p className="points"><b>{c.score}</b> of {c.max}</p>
             <h2 id="exhibit">{c.label}</h2>
