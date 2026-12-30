@@ -1,5 +1,5 @@
 // The judge and the clouds are small pixel maps, so there are no image files and the share card can reuse them.
-const PAL: Record<string, string> = {
+export const PAL: Record<string, string> = {
   W: '#ffffff', w: '#ccd8ea', B: '#ff8a3d', b: '#e0662a', K: '#10182e', E: '#ffffff', Y: '#ffd53d', y: '#f0a51e',
   R: '#17213f', r: '#33436f', C: '#ffffff', M: '#a85a2c', m: '#7c3d1c', L: '#cf8048', c: '#ffffff', d: '#d9ecff',
   N: '#1a5cf0', n: '#7db5ff', G: '#35c987', g: '#1c9561', P: '#ff6b7d', p: '#d63a55', T: '#e9b06c', t: '#c4854a', u: '#8f5a2c',
@@ -21,7 +21,6 @@ export const BOX = [
   '.uTTTTTTTTTTTTTTTTTTTTu.', '.uTTTTTTTTuuuuTTTTTTTTu.', '.uTTTTTTTTTTTTTTTTTTTTu.', '.uTTppppppppppppppppTTu.', '.uTTpWWWWWWWWWWWWWWpTTu.', '.uTTpWWWKKWWWWKKWWWpTTu.',
   '.uTTpWWWKKWWWWKKWWWpTTu.', '.uTTpWWWWWWWWWWWWWWpTTu.', '.uTTppppppppppppppppTTu.', '.uTTTTTTTTTTTTTTTTTTTTu.', '.uttttttttttttttttttttu.', '.uuuuuuuuuuuuuuuuuuuuuu.',
 ];
-export const COIN = ['..KKKK..', '.KYYYYK.', 'KYWWYYyK', 'KYWYYYyK', 'KYYYYYyK', 'KYYYYyyK', '.KyyyyK.', '..KKKK..'];
 /** One small picture per category. */
 export const ICONS: Record<string, string[]> = {
   projects: ['.....KK.....', '....KPPK....', '...KPPPPK...', '..KPPPPPPK..', '.KPPPPPPPPK.', 'KKKKKKKKKKKK', '.KWWWWWWWWK.', '.KWnnWKKWWK.', '.KWnnWKMKWK.', '.KWWWWKMKWK.', '.KWWWWKMKWK.', '.KKKKKKKKKK.'],
