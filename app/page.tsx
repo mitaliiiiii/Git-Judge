@@ -2,7 +2,7 @@ import { Judge, Mesh } from '@/components/Judge';
 import Search from '@/components/Search';
 import Shelf from '@/components/Shelf';
 
-const LINES = ['Objection! That README is empty.', 'final_v2_real is not a version.', 'Order! Who pushed to main on a Friday?', 'I read commits for fun.'];
+const LINES = ['Objection! That README is empty.', 'Exhibit A: 300 commits named ‘fix’.', 'Sustained: Zero tests since 2022.', 'Contempt of court: Pushing straight to main.'];
 
 export default function Home() {
   return (
@@ -12,9 +12,9 @@ export default function Home() {
         <div className="say">
           <h1>Your GitHub, on trial</h1>
           <p>One username in. A score out of 10 and the evidence behind it out. No login.</p>
-          <div className="glass"><Search /></div>
+          <div className="glass"><Search samples /></div>
         </div>
-        <Judge lines={LINES} />
+        <Judge heckle lines={LINES} />
       </section>
       <section className="band" id="scoring">
         <h2>Green squares are weak evidence</h2>

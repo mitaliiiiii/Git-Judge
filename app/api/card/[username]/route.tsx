@@ -2,11 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { CLOUD, OWL, pixelImage } from '@/components/pixels';
+import { verdictFor } from '@/components/verdict';
 import { savedRating } from '@/lib/rate';
 import { cleanUsername } from '@/lib/username';
 
 const owl = pixelImage(OWL), cloud = pixelImage(CLOUD);
-const INK = '#0d1426', BLUE = '#1a5cf0';
+const INK = '#0d1426', BLUE = '#1a5cf0', TONE = { green: '#15803d', red: '#b91c1c', ink: INK };
 const font = (weight: 500 | 700) => readFile(join(process.cwd(), `assets/Geist-${weight}.ttf`)).then((data) => ({ name: 'Geist', data, weight, style: 'normal' as const }));
 
 // Only uses a rating that already exists, so link-preview bots can't spend GitHub requests.
@@ -16,6 +17,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ username: 
   const [r, ...fonts] = await Promise.all([savedRating(u), font(500), font(700)]);
   const login = r?.login ?? u;
   const scored = r?.score != null;
+  const stamp = r && verdictFor(r.score), color = TONE[stamp?.tone ?? 'ink'];
   return new ImageResponse(
     <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', fontFamily: 'Geist', fontWeight: 500, color: INK, backgroundImage: 'linear-gradient(180deg, #1a5cf0 0%, #4f9bff 55%, #a8d8ff 100%)' }}>
       <img src={cloud} width={300} height={90} style={{ position: 'absolute', left: -130, top: 196 }} />
@@ -41,6 +43,13 @@ export async function GET(_: Request, { params }: { params: Promise<{ username: 
           ))}
         </div> : <span style={{ fontSize: 28 }}>Open the link to hear the case.</span>}
       </div>
+
+      {/* Same stamp as the page, on a white label so it reads over the owl's robe. */}
+      {stamp && <div style={{ position: 'absolute', left: 92, width: 420, bottom: stamp.lines.length > 1 ? 21 : 34, display: 'flex', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', padding: 7, borderRadius: 18, background: '#fff', transform: 'rotate(-8deg)', boxShadow: '0 10px 26px rgba(13,20,38,0.35)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 24px', borderRadius: 12, border: `6px solid ${color}`, color, fontWeight: 700, fontSize: stamp.lines.length > 1 ? 40 : 50, lineHeight: 1.05, letterSpacing: 1 }}>{stamp.lines.map((l) => <span key={l}>{l}</span>)}</div>
+        </div>
+      </div>}
     </div>,
     { width: 1200, height: 630, fonts, headers: { 'cache-control': r ? 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800' : 'no-store' } },
   );

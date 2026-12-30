@@ -3,7 +3,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { cleanUsername } from '@/lib/username';
 
-export default function Search({ label = 'GitHub username', autoFocus = false }: { label?: string; autoFocus?: boolean }) {
+const SAMPLES = ['torvalds', 'sindresorhus', 'shadcn'];
+
+export default function Search({ label = 'GitHub username', autoFocus = false, samples = false }: { label?: string; samples?: boolean; autoFocus?: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState('');
   const [bad, setBad] = useState(false);
@@ -21,6 +23,7 @@ export default function Search({ label = 'GitHub username', autoFocus = false }:
         <button className="btn primary">Get judged</button>
       </div>
       <p id="username-error" className="err" role="alert">{bad ? 'That doesn’t look like a GitHub username. Use letters, numbers and single dashes.' : ''}</p>
+      {samples && <p className="samples"><span>Try</span>{SAMPLES.map((u) => <button type="button" key={u} onClick={() => { setValue(u); setBad(false); router.push(`/${u}`); }}>{u}</button>)}</p>}
     </form>
   );
 }
