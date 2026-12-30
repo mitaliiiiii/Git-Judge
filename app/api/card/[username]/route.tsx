@@ -1,42 +1,47 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
+import { CLOUD, OWL, pixelImage } from '@/components/pixels';
 import { savedRating } from '@/lib/rate';
 import { cleanUsername } from '@/lib/username';
 
-const COLORS = ['#ff8fcb', '#8fb2ff', '#ffe14d', '#3fe0f0', '#d3bcff', '#d8ff4f', '#ffb066'];
+const owl = pixelImage(OWL), cloud = pixelImage(CLOUD);
+const INK = '#0d1426', BLUE = '#1a5cf0';
+const font = (weight: 500 | 700) => readFile(join(process.cwd(), `assets/Geist-${weight}.ttf`)).then((data) => ({ name: 'Geist', data, weight, style: 'normal' as const }));
 
 // Only uses a rating that already exists, so link-preview bots can't spend GitHub requests.
 export async function GET(_: Request, { params }: { params: Promise<{ username: string }> }) {
   const u = cleanUsername((await params).username);
   if (!u) return new Response('Not found', { status: 404 });
-  const [r, font] = await Promise.all([
-    savedRating(u),
-    readFile(join(process.cwd(), 'assets/PressStart2P.woff')),
-  ]);
+  const [r, ...fonts] = await Promise.all([savedRating(u), font(500), font(700)]);
   const login = r?.login ?? u;
+  const scored = r?.score != null;
   return new ImageResponse(
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#0a0612', color: '#ffffff', padding: 56, borderBottom: '40px solid #ff5fae', borderTop: '16px solid #7b5cff' }}>
-      <div style={{ display: 'flex', fontSize: Math.min(44, 1000 / (login.length + 1)) }}>@{login}</div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-            <span style={{ fontSize: r?.score != null ? 150 : 72, color: '#ffe14d' }}>{r?.score != null ? r.score.toFixed(1) : r ? 'No score' : 'On trial'}</span>
-            {r?.score != null && <span style={{ fontSize: 40, marginBottom: 14 }}>/10</span>}
-          </div>
-          <div style={{ display: 'flex', marginTop: 24, padding: '16px 20px', fontSize: 30, background: '#c4146f' }}>{r?.rank ?? 'Awaiting verdict'}</div>
+    <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', fontFamily: 'Geist', fontWeight: 500, color: INK, backgroundImage: 'linear-gradient(180deg, #1a5cf0 0%, #4f9bff 55%, #a8d8ff 100%)' }}>
+      <img src={cloud} width={300} height={90} style={{ position: 'absolute', left: -130, top: 196 }} />
+      <img src={cloud} width={150} height={45} style={{ position: 'absolute', left: 345, top: 128 }} />
+      <div style={{ position: 'absolute', left: 56, top: 48, display: 'flex', color: '#fff', fontWeight: 700, fontSize: 30, letterSpacing: -0.6 }}>Commit &amp; Punishment</div>
+      <img src={owl} width={408} height={374} style={{ position: 'absolute', left: 60, bottom: 0 }} />
+
+      <div style={{ position: 'absolute', right: 44, top: 44, bottom: 44, width: 636, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '36px 42px', borderRadius: 40, background: 'rgba(255,255,255,0.94)', border: '2px solid #fff' }}>
+        <div style={{ display: 'flex', fontWeight: 700, letterSpacing: -1, fontSize: Math.min(40, 900 / login.length) }}>{login}</div>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          {scored && <div style={{ display: 'flex', alignItems: 'flex-end', marginRight: 30 }}>
+            <span style={{ fontSize: 168, fontWeight: 700, letterSpacing: -8, lineHeight: 0.85 }}>{r.score!.toFixed(1)}</span>
+            <span style={{ fontSize: 32, marginLeft: 16, color: '#54607a' }}>/10</span>
+          </div>}
+          <span style={{ flex: 1, fontSize: scored ? 42 : 68, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1.05, color: BLUE }}>{r?.rank ?? 'Awaiting verdict'}</span>
         </div>
-        {r && <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {r.categories.map((c, n) => (
-            <div key={c.id} style={{ display: 'flex', flexDirection: 'column', marginBottom: 12 }}>
-              <span style={{ fontSize: 15, marginBottom: 6 }}>{c.label}</span>
-              <div style={{ display: 'flex' }}>{Array.from({ length: 10 }, (_, i) => <div key={i} style={{ width: 26, height: 18, marginRight: 4, background: i < Math.round((c.score / c.max) * 10) ? COLORS[n] : '#33244f' }} />)}</div>
+        {r ? <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {r.categories.map((c) => (
+            <div key={c.id} style={{ display: 'flex', alignItems: 'center', height: 34, fontSize: 21 }}>
+              <span style={{ width: 236 }}>{c.label}</span>
+              <div style={{ display: 'flex', flex: 1, height: 13, borderRadius: 9, background: '#dde6f8' }}><div style={{ width: `${Math.max(3, (c.score / c.max) * 100)}%`, borderRadius: 9, background: BLUE }} /></div>
             </div>
           ))}
-        </div>}
+        </div> : <span style={{ fontSize: 28 }}>Open the link to hear the case.</span>}
       </div>
-      <div style={{ display: 'flex', fontSize: 22 }}>Commit &amp; Punishment</div>
     </div>,
-    { width: 1200, height: 630, fonts: [{ name: 'Press Start 2P', data: font, style: 'normal', weight: 400 }], headers: { 'cache-control': r ? 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800' : 'no-store' } },
+    { width: 1200, height: 630, fonts, headers: { 'cache-control': r ? 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800' : 'no-store' } },
   );
 }
