@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { Rating } from '@/lib/types';
+import { Mesh } from './Judge';
+import { tilt } from './motion';
 
 /** The date makes X fetch a new preview image for each new verdict instead of reusing an old one. */
 const day = (r: Rating) => r.judgedAt.slice(0, 10);
@@ -76,9 +78,10 @@ export default function Share({ rating }: { rating: Rating }) {
 
   return (
     <section className="band sharing" id="share">
-      <div className="compose">
+      <Mesh />
+      <div className="compose glass">
         <h2>Show the timeline</h2>
-        {rating.score !== null && <div className="tones" role="group" aria-label="Post style">{TONES.map((t) => (
+        {rating.score !== null && <div className="tones" role="group" aria-label="Post style" style={{ '--at': TONES.findIndex((t) => t.id === tone) } as React.CSSProperties}>{TONES.map((t) => (
           <button key={t.id} aria-pressed={tone === t.id} onClick={() => { setTone(t.id); setText(draft(rating, t)); }}>{t.label}</button>
         ))}</div>}
         <label htmlFor="post">Your post</label>
@@ -87,7 +90,7 @@ export default function Share({ rating }: { rating: Rating }) {
         <div className="actions"><PostButton rating={rating} text={text} /><CopyLink rating={rating} /></div>
       </div>
       <figure>
-        <a className="card" href={cardPath(rating)} target="_blank" rel="noreferrer"><img src={cardPath(rating)} alt={`Share card for ${rating.login}`} width="1200" height="630" /></a>
+        <a className="card" {...tilt} href={cardPath(rating)} target="_blank" rel="noreferrer"><img src={cardPath(rating)} alt={`Share card for ${rating.login}`} width="1200" height="630" /></a>
         <figcaption>
           <button className="btn" onClick={copy}><span role="status">{copyLabel}</span></button>
           <button className="btn" onClick={save}><span role="status">{saveLabel}</span></button>

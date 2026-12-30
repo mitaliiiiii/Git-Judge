@@ -64,6 +64,8 @@ Reports are reused for 24 hours and kept for 30 days, so shared links keep their
 - `lib/rate.ts` handles crowds: one run per profile, 8 at a time, a waiting line, and a pause when GitHub's limit is reached.
 - `lib/store.ts` keeps reports in Upstash Redis, or in memory if Redis is missing or down.
 - `components/pixels.ts` holds the owl judge as small pixel maps, shared by the page and the share card.
+- `components/engine.ts` builds those pixel maps out of 3D blocks with three.js; `components/Voxel.tsx` puts one on the page. It loads after the page, sleeps when nothing moves, and falls back to flat pixels without WebGL.
+- `components/Toggle.tsx` is the spring switch used by the night mode and the what-if score in `components/Level.tsx`.
 - `components/Trial.tsx` shows the verdict; `components/Share.tsx` writes the post and makes the image.
 
 The Geist font in `assets/` is under the SIL Open Font License. Not affiliated with GitHub.

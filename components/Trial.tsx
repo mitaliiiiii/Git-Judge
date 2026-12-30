@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Breakup from './Breakup';
-import { Art, Judge, Sky, Stars, type Mood } from './Judge';
-import { COIN } from './pixels';
+import { Judge, Mesh } from './Judge';
+import Level from './Level';
 import Search from './Search';
 import Share, { CopyLink, PostButton } from './Share';
 import Skyline from './Skyline';
@@ -14,6 +14,7 @@ const Line = ({ n }: { n: Note }) => (n.url ? <a href={n.url} target="_blank" re
 type Stage = 'think' | 'slam' | 'count' | 'done';
 const NEXT: Record<Stage, [Stage, number]> = { think: ['slam', 450], slam: ['count', 380], count: ['done', 1100], done: ['done', 0] };
 
+type Mood = 'think' | 'happy' | 'idle' | 'meh';
 const SAYS: Record<Mood, string[]> = {
   think: ['Hmm. Let me read that again.'],
   happy: ['I wanted to dislike this. I couldn’t.', 'Fine. Frame it.', 'Stop poking the judge.'],
@@ -107,35 +108,32 @@ export default function Trial({ username }: { username: string }) {
 
   if (error) return (
     <main>
-      <section className="hero waiting"><Sky /><div className="bench"><Judge mood="meh" lines={['Nobody took the stand.', 'Try another name.']} /><div className="glass notice">
+      <section className="stage"><Mesh clouds /><div className="glass notice">
         <h1>{error.code === 'busy' ? 'Court is full' : error.code === 'upstream' ? 'Technical fault' : 'No trial today'}</h1>
         <p>{error.message}</p>
         {!!error.retryIn && <p><strong>Trying again in {wait > 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}.</strong> Keep this page open and your turn starts by itself.</p>}
         <Search label="Judge someone else" />
-      </div></div></section>
+      </div><Judge lines={error.code === 'busy' ? ['Take a number.', 'Even justice has a queue.'] : error.code === 'upstream' ? ['Who unplugged the court?', 'Try again in a bit.'] : ['Nobody took the stand.', 'Try another name.']} /></section>
     </main>
   );
 
   if (!rating) return (
     <main>
-      <section className="hero waiting"><Sky /><div className="bench"><Judge mood="think" lines={['Order! I’m reading.', 'Patience. Justice compiles slowly.']} /><div className="glass notice" aria-live="polite">
+      <section className="stage"><Mesh clouds /><div className="glass notice" aria-live="polite">
         <h1>Judging {username}</h1>
         <ul className="steps">{(steps.length ? steps : ['Opening the case']).map((s, i, all) => <li key={i} className={i === all.length - 1 ? 'now' : ''}>{s}</li>)}</ul>
-      </div></div></section>
+      </div><Judge thinking lines={['Order! I’m reading.', 'Patience. Justice compiles slowly.']} /></section>
     </main>
   );
 
   const s = rating.score;
   const done = stage === 'done';
   const mood: Mood = !done ? 'think' : s === null ? 'meh' : s >= 6.5 ? 'happy' : s >= 3.5 ? 'idle' : 'meh';
-  const reach = s === null ? null : Math.min(10, s + rating.fixes.reduce((t, f) => t + f.gain, 0));
 
   return (
     <main>
-      <section className="hero split">
-        <Sky />
-        <div className="bench">
-          <Judge mood={mood} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
+      <section className="stage">
+        <Mesh clouds />
           <div className={`glass verdict ${stage}`}>
             <div className="who"><img src={rating.avatar} alt="" width="52" height="52" /><div><h1>{rating.login}</h1><p>{[rating.name, rating.role].filter(Boolean).join(', ')}</p></div></div>
             <div className="score" aria-hidden>{s === null ? <b>--</b> : <><b>{shown.toFixed(1)}</b><span>/10</span></>}</div>
@@ -144,27 +142,19 @@ export default function Trial({ username }: { username: string }) {
             {s !== null && <ul className="trio">{rating.extra.map((x) => <li key={x.id} title={x.about}><b>{x.score.toFixed(1)}</b><span>{x.label}</span></li>)}</ul>}
             <div className="actions" ref={actions}><PostButton rating={rating} /><CopyLink rating={rating} /><a className="btn" href="#share">Get the card</a></div>
           </div>
-        </div>
+        <Judge thinking={stage === 'think'} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
       </section>
 
       <Breakup categories={rating.categories} />
 
-      {rating.fixes.length > 0 && <section className="band level">
-        <h2>{reach !== null && s !== null ? <>Climb from {s.toFixed(1)} to {reach.toFixed(1)}</> : 'How to level up'}</h2>
-        <p className="lead">One step at a time. Gains are estimates.</p>
-        <ol className="stairs">{[...rating.fixes].reverse().map((f, i) => (
-          <li key={f.text} style={{ '--i': i } as React.CSSProperties}><span className="coin"><Art map={COIN} /></span><b>+{f.gain.toFixed(1)}</b><p>{f.text}</p></li>
-        ))}</ol>
-      </section>}
+      {rating.fixes.length > 0 && s !== null && <Level score={s} fixes={rating.fixes} />}
 
       <Share rating={rating} />
 
-      <section className="night">
-        <Stars />
-        <div className="band"><h2>The year, after dark</h2>
+      <section className="year">
+        <div className="band"><h2>The year, as a city</h2>
           <p className="lead">{/[1-4]/.test(rating.heat.levels) ? 'Each tower is a week. Each lit window is a day with public activity, brighter when there was more.' : 'The lights are off: no public activity this year. Private work doesn’t show up here.'}</p></div>
         <Skyline heat={rating.heat} />
-        <div className="ground">
           <dl className="facts band">
             <div><dt>Confidence: {rating.confidence.level}</dt><dd>{rating.confidence.why}</dd></div>
             {rating.topRepos.length > 0 && <div><dt>Repos inspected</dt><dd>{rating.topRepos.join(', ')}</dd></div>}
@@ -172,7 +162,6 @@ export default function Trial({ username }: { username: string }) {
             {rating.flags.length > 0 && <div><dt>Worth a second look</dt><dd><ul>{rating.flags.map((f) => <li key={f.text}><Line n={f} /></li>)}</ul>These are patterns, not accusations. They never lower the score, only the confidence.</dd></div>}
             <div><dt>Judged</dt><dd>{new Date(rating.judgedAt).toLocaleString()}. Refreshed after 24 hours.</dd></div>
           </dl>
-        </div>
       </section>
 
       <section className="band next"><h2>Who’s next?</h2><Search /></section>
