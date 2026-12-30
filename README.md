@@ -50,7 +50,7 @@ Import the repo in Vercel and set these environment variables, then redeploy:
 | Variable | Needed? |
 |---|---|
 | `GITHUB_TOKEN` | Yes |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Yes for real traffic: servers share reports and limits through it |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL`, `KV_REST_API_TOKEN`) | Yes for real traffic: servers share reports and limits through it |
 | `NEXT_PUBLIC_SITE_URL` | If you use your own domain |
 | `NEXT_PUBLIC_COFFEE_URL` | Optional; shows the coffee button |
 

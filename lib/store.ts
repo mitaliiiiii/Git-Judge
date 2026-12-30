@@ -1,7 +1,8 @@
 // Shared storage: Upstash Redis when configured. This process's memory is the fallback, also if Redis has an outage.
 const g = globalThis as unknown as { __court?: Map<string, { v: string; exp: number }> };
 const mem = (g.__court ??= new Map());
-const url = process.env.UPSTASH_REDIS_REST_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel's Upstash integration may use the KV_ names.
+const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
 const memory = {
   get(key: string): string | null {
