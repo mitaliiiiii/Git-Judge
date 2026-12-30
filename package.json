@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test test/score.test.ts",
+    "test": "tsx --test test/score.test.ts test/scale.test.ts test/queries.test.ts",
     "calibrate": "tsx scripts/calibrate.ts"
   },
   "dependencies": {
@@ -17,9 +17,11 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@octokit/graphql-schema": "^16.0.0",
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "graphql": "^16.16.0",
     "tsx": "^4.23.18",
     "typescript": "^5.9.3"
   }

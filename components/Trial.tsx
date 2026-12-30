@@ -1,18 +1,19 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Coffee from './Coffee';
 import Courtroom, { type Mood } from './Courtroom';
 import Search from './Search';
-import type { Day, Note, Rating, StreamEvent } from '@/lib/types';
+import type { Note, Rating, StreamEvent } from '@/lib/types';
 
 const LAST = 5; // 0 gavel up, 1 slam, 2 count, 3 rank stamp, 4 bars, 5 evidence
 const HOLD = [450, 550, 1700, 900, 2300];
 
-function Heatmap({ days }: { days: Day[] }) {
-  const pad = days.length ? new Date(days[0].date).getUTCDay() : 0;
-  const cols = Math.ceil((days.length + pad) / 7);
+function Heatmap({ heat }: { heat: Rating['heat'] }) {
+  const pad = heat.from ? new Date(heat.from).getUTCDay() : 0;
+  const cols = Math.ceil((heat.levels.length + pad) / 7);
   return (
     <svg className="heat" viewBox={`0 0 ${cols * 5} 35`} shapeRendering="crispEdges" role="img" aria-label="Activity over the last year">
-      {days.map((d, i) => { const n = i + pad, c = Math.floor(n / 7); return <rect key={d.date} className={`l${d.level}`} x={c * 5} y={(n % 7) * 5} width="4" height="4" style={{ animationDelay: `${c * 18}ms` }} />; })}
+      {[...heat.levels].map((l, i) => { const n = i + pad, c = Math.floor(n / 7); return <rect key={i} className={`l${l}`} x={c * 5} y={(n % 7) * 5} width="4" height="4" style={{ animationDelay: `${c * 18}ms` }} />; })}
     </svg>
   );
 }
@@ -27,19 +28,20 @@ function Bar({ value, max, on, delay }: { value: number; max: number; on: boolea
 export default function Trial({ username }: { username: string }) {
   const [steps, setSteps] = useState<string[]>([]);
   const [rating, setRating] = useState<Rating | null>(null);
-  const [error, setError] = useState<{ code: string; message: string } | null>(null);
+  const [error, setError] = useState<{ code: string; message: string; retryIn?: number } | null>(null);
+  const [wait, setWait] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState(0);
   const [shown, setShown] = useState(0);
   const [run, setRun] = useState(0);
-  const [copied, setCopied] = useState('');
+  const [notice, setNotice] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     const ac = new AbortController();
     setSteps([]); setRating(null); setError(null); setStage(0);
     (async () => {
-      const lost = { code: 'upstream', message: 'The connection dropped. Check your internet and try again.' };
+      const lost = { code: 'upstream', message: 'The connection dropped. Check your internet.', retryIn: 10 };
       try {
         const res = await fetch(`/api/rate/${username}`, { signal: ac.signal });
         const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -61,6 +63,16 @@ export default function Trial({ username }: { username: string }) {
     })();
     return () => ac.abort();
   }, [username, attempt]);
+
+  // Retries by itself after temporary problems. The random extra seconds stop a crowd from returning all at once.
+  useEffect(() => {
+    if (!error?.retryIn) return;
+    const end = Date.now() + (error.retryIn + Math.random() * 8) * 1000;
+    const tick = () => { const left = Math.ceil((end - Date.now()) / 1000); setWait(Math.max(0, left)); if (left <= 0) setAttempt((a) => a + 1); };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [error]);
 
   // Plays the verdict one stage at a time.
   useEffect(() => {
@@ -88,7 +100,10 @@ export default function Trial({ username }: { username: string }) {
       <section className="panel center">
         <h1>{error.code === 'busy' ? 'Court is full' : error.code === 'upstream' ? 'Technical fault' : 'No trial today'}</h1>
         <p>{error.message}</p>
-        {(error.code === 'busy' || error.code === 'upstream') && <button className="btn" onClick={() => setAttempt((a) => a + 1)}>Try again</button>}
+        {!!error.retryIn && <>
+          <p className="wait">Trying again in {wait > 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}</p>
+          <p>Keep this page open. Your turn starts by itself.</p>
+        </>}
         <Search label="Judge someone else" />
       </section>
     </main>
@@ -106,9 +121,31 @@ export default function Trial({ username }: { username: string }) {
 
   const s = rating.score;
   const mood: Mood = stage < 2 ? 'think' : s === null ? 'meh' : s >= 6.5 ? 'happy' : s >= 3.5 ? 'idle' : 'meh';
-  const url = () => `${location.origin}/${rating.login}`;
-  const text = s === null ? 'My GitHub case got dismissed in pixel court' : `The pixel court gave my GitHub ${s.toFixed(1)}/10. Rank: ${rating.rank}`;
-  const copy = async () => { try { await navigator.clipboard.writeText(url()); setCopied('Link copied'); } catch { setCopied(url()); } };
+  // The date makes X fetch a new preview image for each new verdict instead of reusing an old one.
+  const url = () => `${location.origin}/${rating.login}?on=${rating.judgedAt.slice(0, 10)}`;
+  // No "@": on X it would tag whoever owns that name there.
+  const text = s === null ? `The pixel court dismissed ${rating.login}'s GitHub case: not enough public evidence.`
+    : `The pixel court judged ${rating.login}'s GitHub: ${s.toFixed(1)}/10, ${rating.rank}\n\n${rating.extra.map((x) => `${x.label} ${x.score.toFixed(1)}`).join(' | ')}\n\nWho's next?`;
+  const say = (t: string) => { setNotice(t); setTimeout(() => setNotice(''), 4000); };
+  const copy = async () => { try { await navigator.clipboard.writeText(url()); say('Link copied'); } catch { say(url()); } };
+  // Phones can hand the picture straight to the X app; elsewhere it downloads.
+  const image = async () => {
+    try {
+      const res = await fetch(`/api/card/${rating.login}?on=${rating.judgedAt.slice(0, 10)}`);
+      if (!res.ok) throw new Error();
+      const file = new File([await res.blob()], `${rating.login}-verdict.png`, { type: 'image/png' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n${url()}` }); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      say('Image saved');
+    } catch (e) { if ((e as Error).name !== 'AbortError') say("The image didn't load. Try again."); }
+  };
+  const share = <>
+    <a className="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url())}`} target="_blank" rel="noreferrer">Share on X</a>
+    <button className="btn quiet" onClick={image}>Get image</button>
+    <button className="btn quiet" onClick={copy}>Copy link</button>
+  </>;
 
   return (
     <main className={`verdict s${stage}`}>
@@ -124,12 +161,10 @@ export default function Trial({ username }: { username: string }) {
         <p className="sr" role="status">{stage >= 3 ? (s === null ? 'No score given' : `Score ${s} out of 10, ${rating.rank}`) : ''}</p>
         <div className="actions">
           {stage < LAST ? <button className="btn quiet" onClick={() => { clearTimeout(timer.current); setStage(LAST); }}>Skip</button> : <>
-            <a className="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url())}`} target="_blank" rel="noreferrer">Post on X</a>
-            <button className="btn quiet" onClick={copy}>Copy link</button>
-            <a className="btn quiet" href={`/api/card/${rating.login}`} download={`${rating.login}-verdict.png`}>Save card</a>
+            {share}
             <button className="btn quiet" onClick={replay}>Replay</button>
           </>}
-          <span role="status">{copied}</span>
+          <span role="status">{notice}</span>
         </div>
       </section>
 
@@ -159,7 +194,7 @@ export default function Trial({ username }: { username: string }) {
         </section>}
         <section className="panel">
           <h2>Exhibit A: the heatmap</h2>
-          <Heatmap days={rating.days} />
+          <Heatmap heat={rating.heat} />
           <p className="fine">Only active weeks count. A thousand commits in one day is still one day.{rating.topRepos.length > 0 && ` Repos inspected: ${rating.topRepos.join(', ')}.`} Judged {new Date(rating.judgedAt).toLocaleString()}; refreshed after 24 hours.</p>
         </section>
         {rating.flags.length > 0 && <section className="panel">
@@ -167,7 +202,7 @@ export default function Trial({ username }: { username: string }) {
           <ul className="flags">{rating.flags.map((f) => <li key={f.text}><Line n={f} /></li>)}</ul>
           <p className="fine">These are patterns, not accusations. They never lower the score, only the confidence.</p>
         </section>}
-        <section className="panel"><Search label="Who’s next?" /></section>
+        <section className="panel"><h2>Share the verdict</h2><div className="actions">{share}<Coffee /><span role="status">{notice}</span></div><Search label="Who’s next?" /></section>
       </>}
     </main>
   );

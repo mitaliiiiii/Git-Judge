@@ -31,6 +31,8 @@ export type Rating = {
   extra: { id: string; label: string; score: number; about: string }[];
   categories: Category[]; fixes: { text: string; gain: number }[];
   flags: Note[]; growth: string | null;
-  topRepos: string[]; days: Day[];
+  topRepos: string[];
+  /** One digit (0-4) per day from `from` onwards. Compact, because every saved report carries it. */
+  heat: { from: string; levels: string };
 };
-export type StreamEvent = { type: 'step'; text: string } | { type: 'done'; rating: Rating } | { type: 'error'; code: string; message: string };
+export type StreamEvent = { type: 'step'; text: string } | { type: 'done'; rating: Rating } | { type: 'error'; code: string; message: string; retryIn?: number };

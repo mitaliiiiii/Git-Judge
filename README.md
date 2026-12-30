@@ -35,7 +35,7 @@ cp .env.example .env.local   # then add your GitHub token
 npm run dev
 ```
 
-Without a token GitHub allows 60 requests an hour, enough for about 3 new profiles. With one it allows 5,000, or roughly 250. The token needs no scopes.
+Without a token GitHub allows 60 requests an hour, enough for about 3 new profiles. With one, a profile takes two GraphQL queries and up to four REST calls, so the ceiling is roughly 1,000 new profiles an hour. The token needs no scopes.
 
 | Command | What it does |
 |---|---|
@@ -43,12 +43,26 @@ Without a token GitHub allows 60 requests an hour, enough for about 3 new profil
 | `npm run calibrate -- name1 name2` | Prints full scores in the terminal and caches GitHub's answers |
 | `npm run build` | Production build |
 
+## Put it online
+
+Import the repo in Vercel and set these environment variables, then redeploy:
+
+| Variable | Needed? |
+|---|---|
+| `GITHUB_TOKEN` | Yes |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Yes for real traffic: servers share reports and limits through it |
+| `NEXT_PUBLIC_SITE_URL` | If you use your own domain |
+| `NEXT_PUBLIC_COFFEE_URL` | Optional; shows the coffee button |
+
+Reports are reused for 24 hours and kept for 30 days, so shared links keep their preview and there is something to show if GitHub is down.
+
 ## How it fits together
 
 - `lib/github.ts` collects public evidence.
 - `lib/inspect.ts` reads signals from each repo.
 - `lib/score.ts` turns evidence into a score. It is a pure function: same data, same score.
-- `lib/store.ts` caches results for 24 hours in memory, or in Upstash Redis if configured.
+- `lib/rate.ts` handles crowds: one run per profile, 8 at a time, a waiting line, and a pause when GitHub's limit is reached.
+- `lib/store.ts` keeps reports in Upstash Redis, or in memory if Redis is missing or down.
 - `components/Courtroom.tsx` draws the whole scene from small pixel maps.
 
 The Press Start 2P font in `assets/` is under the SIL Open Font License. Not affiliated with GitHub.

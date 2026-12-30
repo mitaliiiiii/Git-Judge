@@ -1,5 +1,5 @@
-import { CourtError } from '@/lib/github';
-import { cachedRating, rate } from '@/lib/rate';
+import { CourtError } from '@/lib/errors';
+import { freshRating, rate } from '@/lib/rate';
 import { allow } from '@/lib/store';
 import type { StreamEvent } from '@/lib/types';
 import { cleanUsername } from '@/lib/username';
@@ -17,12 +17,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
       const send = (e: StreamEvent) => { if (open) try { ctl.enqueue(enc.encode(JSON.stringify(e) + '\n')); } catch { open = false; } };
       try {
         if (!username) throw new CourtError('not_found', "That isn't a valid GitHub username.");
-        const hit = await cachedRating(username);
-        if (!hit && !(await allow(ip, 8))) throw new CourtError('busy', 'One case at a time! Wait a minute, then try again.');
+        const hit = await freshRating(username);
+        if (!hit && !(await allow(ip, 8))) throw new CourtError('busy', 'One case at a time, please.', 60);
         send({ type: 'done', rating: hit ?? (await rate(username, (text) => send({ type: 'step', text }))) });
       } catch (e) {
         if (!(e instanceof CourtError)) console.error(e);
-        send(e instanceof CourtError ? { type: 'error', code: e.code, message: e.message } : { type: 'error', code: 'upstream', message: 'Something broke on the way to GitHub. Try again in a moment.' });
+        send(e instanceof CourtError ? { type: 'error', code: e.code, message: e.message, retryIn: e.retryIn } : { type: 'error', code: 'upstream', message: 'Something broke on the way to GitHub.', retryIn: 20 });
       }
       open = false;
       try { ctl.close(); } catch { /* the visitor left */ }

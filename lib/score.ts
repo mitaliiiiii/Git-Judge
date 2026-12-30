@@ -186,6 +186,6 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
     ],
     categories: cats, flags, growth,
     fixes: fixes.map((f) => ({ ...f, gain: Math.round(f.gain) / 10 })).filter((f) => f.gain >= 0.1).sort((a, b) => b.gain - a.gain).slice(0, 4),
-    topRepos: seen.map((s) => s.repo.name), days: e.days,
+    topRepos: seen.map((s) => s.repo.name), heat: { from: e.days[0]?.date ?? '', levels: e.days.map((d) => d.level).join('') },
   };
 }
