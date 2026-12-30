@@ -54,7 +54,17 @@ export function inspect(r: RepoDeep) {
   const manifests = r.samples.filter((s) => MANIFEST.test(s.path)).map((s) => s.text).join('\n');
   const body = src.map((s) => s.text).join('\n') + '\n' + manifests;
 
-  const topics = TOPICS.filter(([, path, words]) => (path && files.some((f) => path.test(f.path))) || (body.match(words)?.length ?? 0) >= 2).map(([n]) => n);
+  // How strongly each topic shows, 0 to 1: matching files, plus the variety of terms (repeating one word adds nothing).
+  // Scaled by project size and by commit history, so a big one-shot upload proves less than a project built over time.
+  const proof = (0.4 + 0.6 * clamp(Math.log10(codeFiles.length + 1) / Math.log10(41))) * (0.35 + 0.65 * clamp(Math.log10(r.commits.length + 1) / Math.log10(51)));
+  const strength: Record<string, number> = {};
+  for (const [name, path, words] of TOPICS) {
+    const paths = path ? files.filter((f) => path.test(f.path)).length : 0;
+    const terms = new Set((body.match(words) ?? []).map((w) => w.toLowerCase())).size;
+    const raw = (path ? 0.4 * clamp(paths / 3) : 0) + (path ? 0.6 : 1) * clamp(terms / 4);
+    if (raw >= 0.25) strength[name] = raw * proof;
+  }
+  const topics = Object.keys(strength);
 
   // Code quality, 0 to 1: file length, line length, structure, linting.
   const lines = src.map((s) => s.text.split('\n'));
@@ -82,7 +92,7 @@ export function inspect(r: RepoDeep) {
     tests: { part: test ? 1 : 0, max: 0.14, fix: `Add tests to ${r.name}` },
   };
   return {
-    repo: r, c, topics, quality, burst, usable, codeCount: codeFiles.length, sampled: src.length, total: Object.values(c).reduce((s, x) => s + x.part * x.max, 0),
+    repo: r, c, topics, strength, quality, burst, usable, codeCount: codeFiles.length, sampled: src.length, total: Object.values(c).reduce((s, x) => s + x.part * x.max, 0),
     testPath: test?.path, ciPath: ci?.path, testRatio: codeFiles.length ? testFiles.length / codeFiles.length : 0,
     ciRunsTests: !!test && /\b(test|pytest|jest|vitest|check|xo)\b/i.test(text(WORKFLOW)),
     handlesErrors: /\btry\b[\s\S]*\b(catch|except|rescue)\b|if err != nil|\bResult<|\breturn -E[A-Z]+|\bthrow new\b|\braise \w+/.test(src.map((s) => s.text).join('\n')),

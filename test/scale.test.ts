@@ -40,7 +40,7 @@ globalThis.fetch = (async (input: string, init?: RequestInit) => {
 const quiet = () => {};
 const old = async (u: string) => {
   const r = await rate(u, quiet);
-  await write(`rating:v3:${u}`, { ...r, judgedAt: new Date(Date.now() - 3 * 86_400_000).toISOString() }, 999);
+  await write(`rating:v4:${u}`, { ...r, judgedAt: new Date(Date.now() - 3 * 86_400_000).toISOString() }, 999);
 };
 beforeEach(async () => { calls = now = peak = 0; mode = 'ok'; bio = ''; await write('court:closed', 0, 1); });
 

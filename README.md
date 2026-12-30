@@ -12,7 +12,7 @@ Green squares are easy to fake, so this looks at finished projects, code other p
 | Engineering practices | 20 | Clear commits, pull requests, reviews, issues, CI, code quality |
 | External validation | 15 | Merged PRs in other people's repos, weighted by size and reach; stars and forks (max 4) |
 | Consistency | 15 | Active weeks and months, maintained projects; never commit counts |
-| Technical depth | 15 | Signs of algorithms, architecture, databases, APIs, concurrency, security (estimate) |
+| Technical depth | 15 | Strength of evidence for algorithms, architecture, databases, APIs, concurrency and security, scaled by project size and commit history (estimate) |
 | Profile quality | 5 | Name, bio, link, pinned repos, profile README |
 | Testing and reliability | 5 | Tests, CI that runs them, error handling, releases |
 

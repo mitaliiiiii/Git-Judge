@@ -61,3 +61,10 @@ test('unknown pinned repos never cost points', () => {
   assert.equal(cat(ev({ ...full, pinned: null }), 'profile'), 5);
   assert.equal(cat(ev({ ...full, pinned: 0 }), 'profile'), 4);
 });
+test('technical depth rewards history and variety, not one keyword or a one-shot upload', () => {
+  const files = [...Array.from({ length: 30 }, (_, i) => ({ path: `src/m${i}/a.go`, size: 900 })), { path: 'migrations/1.sql', size: 90 }];
+  const f = (text: string, n: number) => cat(ev({ top: [deep({ files, samples: [{ path: 'src/m0/a.go', text }], commits: Array.from({ length: n }, (_, i) => ({ message: 'Add part ' + i, date: '2025-02-01' })) })] }), 'depth');
+  const rich = 'postgres mysql prisma knex mutex semaphore atomic pthread_create bcrypt jwt csrf oauth2';
+  assert.ok(f(rich, 50) > f(rich, 1) + 4);
+  assert.ok(f(rich, 50) > f('postgres '.repeat(50), 50) + 4);
+});

@@ -122,19 +122,30 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   const consistency = add('consistency', 'Consistency', 15, 7 * clamp(weeks / weekGoal) + 3 * clamp(months / monthGoal) + 3 * clamp(span / yearGoal) + 2 * clamp(maintained.length / 3), good, bad);
   if (weeks < weekGoal * 0.8) fixes.push({ text: 'Work in smaller, regular steps: ten more active weeks', gain: 7 * (clamp((weeks + 10) / weekGoal) - weeks / weekGoal) });
 
-  // 5. Technical depth (15): topics 9, size of the biggest codebase 3, code quality 3
+  // 5. Technical depth (15): topics 10, size of the biggest codebase with history 3, code quality 2
   good = []; bad = [];
-  const topics = [...new Set(seen.flatMap((s) => s.topics))];
   const core = CORE[role];
-  const topicScore = topics.reduce((t, x) => t + (core.includes(x) ? 1.5 : 1), 0);
+  // A topic is worth its best repo, plus a little if a second repo confirms it.
+  const topics = [...new Set(seen.flatMap((s) => s.topics))].map((name) => {
+    const by = [...seen].sort((a, b) => (b.strength[name] ?? 0) - (a.strength[name] ?? 0));
+    return { name, repo: by[0].repo.name, value: Math.min(1, (by[0].strength[name] ?? 0) + 0.3 * (by[1]?.strength[name] ?? 0)) };
+  }).sort((a, b) => b.value - a.value);
+  const topicScore = topics.reduce((t, x) => t + x.value * (core.includes(x.name) ? 1.25 : 1), 0);
+  const TOPIC_GOAL = 3.5;
   const sampled = seen.reduce((t, s) => t + s.sampled, 0);
-  if (topics.length) topics.forEach((t) => { const s = seen.find((x) => x.topics.includes(t))!; good.push({ text: `${t}: seen in ${s.repo.name}`, url: `${gh}/${s.repo.name}` }); });
-  else bad.push({ text: 'No clear signs of databases, APIs, concurrency, security or similar work' });
-  const missing = core.filter((t) => !topics.includes(t));
+  const strong = topics.filter((t) => t.value >= 0.4), light = topics.filter((t) => t.value < 0.4);
+  strong.forEach((t) => good.push({ text: `${t.name}: ${t.value >= 0.65 ? 'strong' : 'solid'} evidence in ${t.repo}`, url: `${gh}/${t.repo}` }));
+  if (light.length) bad.push({ text: `Only light evidence of: ${light.map((t) => (t.name === 'APIs' ? t.name : t.name.toLowerCase())).join(', ')}` });
+  if (!topics.length) bad.push({ text: 'No clear signs of databases, APIs, concurrency, security or similar work' });
+  const missing = core.filter((t) => !topics.some((x) => x.name === t));
   if (missing.length) bad.push({ text: `Not seen for a ${role} profile: ${missing.join(', ').toLowerCase().replace('apis', 'APIs')}` });
   if (sampled) (quality >= 0.55 ? good : bad).push({ text: `Code organisation and readability: ${Math.round(quality * 100)}%, from ${plural(sampled, 'sampled file')}` });
-  const depth = add('depth', 'Technical depth', 15, 9 * clamp(topicScore / 6.5) + 3 * log(Math.max(0, ...seen.map((s) => s.codeCount)), 80) + 3 * quality, good, bad, true);
-  if (missing.length && topicScore < 6.5) fixes.push({ text: `Build something that shows ${missing[0] === 'APIs' ? 'API design' : missing[0].toLowerCase()}`, gain: 9 * (clamp((topicScore + 1.5) / 6.5) - topicScore / 6.5) });
+  const biggest = Math.max(0, ...seen.map((s) => log(s.codeCount, 150) * (0.3 + 0.7 * log(s.repo.commits.length, 50))));
+  const depth = add('depth', 'Technical depth', 15, 10 * clamp(topicScore / TOPIC_GOAL) + 3 * biggest + 2 * quality, good, bad, true);
+  if (topicScore < TOPIC_GOAL) {
+    const weak = missing[0] ?? light.find((t) => core.includes(t.name))?.name ?? light[0]?.name;
+    if (weak) fixes.push({ text: `Go deeper on ${weak === 'APIs' ? 'API design' : weak.toLowerCase()} in one project, over many small commits`, gain: 10 * (clamp((topicScore + 0.5) / TOPIC_GOAL) - topicScore / TOPIC_GOAL) });
+  }
 
   // 6. Profile (5)
   const items: [boolean, string, string][] = [
