@@ -63,6 +63,7 @@ Reports are reused for 24 hours and kept for 30 days, so shared links keep their
 - `lib/score.ts` turns evidence into a score. It is a pure function: same data, same score.
 - `lib/rate.ts` handles crowds: one run per profile, 8 at a time, a waiting line, and a pause when GitHub's limit is reached.
 - `lib/store.ts` keeps reports in Upstash Redis, or in memory if Redis is missing or down.
-- `components/Courtroom.tsx` draws the whole scene from small pixel maps.
+- `components/pixels.ts` holds the owl judge as small pixel maps, shared by the page and the share card.
+- `components/Trial.tsx` shows the verdict; `components/Share.tsx` writes the post and makes the image.
 
-The Press Start 2P font in `assets/` is under the SIL Open Font License. Not affiliated with GitHub.
+The Geist font in `assets/` is under the SIL Open Font License. Not affiliated with GitHub.

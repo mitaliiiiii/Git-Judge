@@ -1,29 +1,25 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import Coffee from './Coffee';
-import Courtroom, { type Mood } from './Courtroom';
+import { useEffect, useRef, useState } from 'react';
+import Breakup from './Breakup';
+import { Art, Judge, Sky, Stars, type Mood } from './Judge';
+import { COIN } from './pixels';
 import Search from './Search';
+import Share, { CopyLink, PostButton } from './Share';
+import Skyline from './Skyline';
 import type { Note, Rating, StreamEvent } from '@/lib/types';
-
-const LAST = 5; // 0 gavel up, 1 slam, 2 count, 3 rank stamp, 4 bars, 5 evidence
-const HOLD = [450, 550, 1700, 900, 2300];
-
-function Heatmap({ heat }: { heat: Rating['heat'] }) {
-  const pad = heat.from ? new Date(heat.from).getUTCDay() : 0;
-  const cols = Math.ceil((heat.levels.length + pad) / 7);
-  return (
-    <svg className="heat" viewBox={`0 0 ${cols * 5} 35`} shapeRendering="crispEdges" role="img" aria-label="Activity over the last year">
-      {[...heat.levels].map((l, i) => { const n = i + pad, c = Math.floor(n / 7); return <rect key={i} className={`l${l}`} x={c * 5} y={(n % 7) * 5} width="4" height="4" style={{ animationDelay: `${c * 18}ms` }} />; })}
-    </svg>
-  );
-}
 
 const Line = ({ n }: { n: Note }) => (n.url ? <a href={n.url} target="_blank" rel="noreferrer">{n.text}</a> : <>{n.text}</>);
 
-function Bar({ value, max, on, delay }: { value: number; max: number; on: boolean; delay: number }) {
-  const full = Math.round((value / max) * 20);
-  return <span className="bar" aria-hidden>{Array.from({ length: 20 }, (_, i) => <i key={i} className={on && i < full ? 'on' : ''} style={{ transitionDelay: `${delay + i * 25}ms` }} />)}</span>;
-}
+/** Think, slam the gavel, count up, then stamp the rank. The report below is readable the whole time. */
+type Stage = 'think' | 'slam' | 'count' | 'done';
+const NEXT: Record<Stage, [Stage, number]> = { think: ['slam', 450], slam: ['count', 380], count: ['done', 1100], done: ['done', 0] };
+
+const SAYS: Record<Mood, string[]> = {
+  think: ['Hmm. Let me read that again.'],
+  happy: ['I wanted to dislike this. I couldn’t.', 'Fine. Frame it.', 'Stop poking the judge.'],
+  idle: ['Promising. The proof is in the box.', 'I’ve ruled. Go build.', 'Stop poking the judge.'],
+  meh: ['There’s a plot. It needs a second act.', 'Appeals are open. Go ship something.', 'Stop poking the judge.'],
+};
 
 export default function Trial({ username }: { username: string }) {
   const [steps, setSteps] = useState<string[]>([]);
@@ -31,15 +27,14 @@ export default function Trial({ username }: { username: string }) {
   const [error, setError] = useState<{ code: string; message: string; retryIn?: number } | null>(null);
   const [wait, setWait] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  const [stage, setStage] = useState(0);
+  const [stage, setStage] = useState<Stage>('think');
   const [shown, setShown] = useState(0);
-  const [run, setRun] = useState(0);
-  const [notice, setNotice] = useState('');
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [dock, setDock] = useState(false);
+  const actions = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ac = new AbortController();
-    setSteps([]); setRating(null); setError(null); setStage(0);
+    setSteps([]); setRating(null); setError(null); setStage('think');
     (async () => {
       const lost = { code: 'upstream', message: 'The connection dropped. Check your internet.', retryIn: 10 };
       try {
@@ -74,136 +69,118 @@ export default function Trial({ username }: { username: string }) {
     return () => clearInterval(id);
   }, [error]);
 
-  // Plays the verdict one stage at a time.
   useEffect(() => {
-    if (!rating) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setStage(LAST); return; }
-    if (stage < LAST) timer.current = setTimeout(() => setStage((s) => s + 1), HOLD[stage]);
-    return () => clearTimeout(timer.current);
-  }, [rating, stage, run]);
+    if (!rating || stage === 'done') return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setStage('done'); return; }
+    const [to, ms] = NEXT[stage];
+    const id = setTimeout(() => setStage(to), ms);
+    return () => clearTimeout(id);
+  }, [rating, stage]);
 
-  // Counts the score up in chunky steps.
   const target = rating?.score ?? 0;
   useEffect(() => {
-    if (stage < 2) { setShown(0); return; }
-    if (stage > 2) { setShown(target); return; }
-    let i = 0;
-    const id = setInterval(() => { i++; setShown(Math.round(target * (1 - (1 - i / 24) ** 2) * 10) / 10); if (i >= 24) clearInterval(id); }, 60);
-    return () => clearInterval(id);
+    if (stage !== 'count') { setShown(stage === 'done' ? target : 0); return; }
+    const start = performance.now();
+    let id = requestAnimationFrame(function step(t) {
+      const p = Math.min(1, Math.max(0, (t - start) / 1000));
+      setShown(target * (1 - (1 - p) ** 4));
+      if (p < 1) id = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(id);
   }, [stage, target]);
 
-  const replay = useCallback(() => { setStage(0); setRun((r) => r + 1); scrollTo({ top: 0 }); }, []);
+  // The floating share bar shows between the main buttons and the share section, where it would only repeat them.
+  useEffect(() => {
+    const top = actions.current, share = document.getElementById('share');
+    if (!rating || !top || !share) return;
+    let passed = false, sharing = false;
+    const io = new IntersectionObserver((seen) => {
+      for (const e of seen) {
+        if (e.target === top) passed = !e.isIntersecting && e.boundingClientRect.top < 0;
+        else sharing = e.isIntersecting;
+      }
+      setDock(passed && !sharing);
+    });
+    io.observe(top); io.observe(share);
+    return () => io.disconnect();
+  }, [rating]);
 
   if (error) return (
     <main>
-      <div className="scene"><Courtroom mood="meh" /></div>
-      <section className="panel center">
+      <section className="hero waiting"><Sky /><div className="bench"><Judge mood="meh" lines={['Nobody took the stand.', 'Try another name.']} /><div className="glass notice">
         <h1>{error.code === 'busy' ? 'Court is full' : error.code === 'upstream' ? 'Technical fault' : 'No trial today'}</h1>
         <p>{error.message}</p>
-        {!!error.retryIn && <>
-          <p className="wait">Trying again in {wait > 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}</p>
-          <p>Keep this page open. Your turn starts by itself.</p>
-        </>}
+        {!!error.retryIn && <p><strong>Trying again in {wait > 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}.</strong> Keep this page open and your turn starts by itself.</p>}
         <Search label="Judge someone else" />
-      </section>
+      </div></div></section>
     </main>
   );
 
   if (!rating) return (
     <main>
-      <div className="scene"><Courtroom mood="think" /></div>
-      <section className="panel" aria-live="polite">
-        <h1>Order! Judging @{username}</h1>
-        <ul className="steps">{steps.map((s, i) => <li key={i} className={i === steps.length - 1 ? 'now' : 'done'}>{s}</li>)}</ul>
-      </section>
+      <section className="hero waiting"><Sky /><div className="bench"><Judge mood="think" lines={['Order! I’m reading.', 'Patience. Justice compiles slowly.']} /><div className="glass notice" aria-live="polite">
+        <h1>Judging {username}</h1>
+        <ul className="steps">{(steps.length ? steps : ['Opening the case']).map((s, i, all) => <li key={i} className={i === all.length - 1 ? 'now' : ''}>{s}</li>)}</ul>
+      </div></div></section>
     </main>
   );
 
   const s = rating.score;
-  const mood: Mood = stage < 2 ? 'think' : s === null ? 'meh' : s >= 6.5 ? 'happy' : s >= 3.5 ? 'idle' : 'meh';
-  // The date makes X fetch a new preview image for each new verdict instead of reusing an old one.
-  const url = () => `${location.origin}/${rating.login}?on=${rating.judgedAt.slice(0, 10)}`;
-  // No "@": on X it would tag whoever owns that name there.
-  const text = s === null ? `The pixel court dismissed ${rating.login}'s GitHub case: not enough public evidence.`
-    : `The pixel court judged ${rating.login}'s GitHub: ${s.toFixed(1)}/10, ${rating.rank}\n\n${rating.extra.map((x) => `${x.label} ${x.score.toFixed(1)}`).join(' | ')}\n\nWho's next?`;
-  const say = (t: string) => { setNotice(t); setTimeout(() => setNotice(''), 4000); };
-  const copy = async () => { try { await navigator.clipboard.writeText(url()); say('Link copied'); } catch { say(url()); } };
-  // Phones can hand the picture straight to the X app; elsewhere it downloads.
-  const image = async () => {
-    try {
-      const res = await fetch(`/api/card/${rating.login}?on=${rating.judgedAt.slice(0, 10)}`);
-      if (!res.ok) throw new Error();
-      const file = new File([await res.blob()], `${rating.login}-verdict.png`, { type: 'image/png' });
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n${url()}` }); return; }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      say('Image saved');
-    } catch (e) { if ((e as Error).name !== 'AbortError') say("The image didn't load. Try again."); }
-  };
-  const share = <>
-    <a className="btn" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url())}`} target="_blank" rel="noreferrer">Share on X</a>
-    <button className="btn quiet" onClick={image}>Get image</button>
-    <button className="btn quiet" onClick={copy}>Copy link</button>
-  </>;
+  const done = stage === 'done';
+  const mood: Mood = !done ? 'think' : s === null ? 'meh' : s >= 6.5 ? 'happy' : s >= 3.5 ? 'idle' : 'meh';
+  const reach = s === null ? null : Math.min(10, s + rating.fixes.reduce((t, f) => t + f.gain, 0));
 
   return (
-    <main className={`verdict s${stage}`}>
-      <div className={`scene ${stage === 1 || stage === 3 ? 'shake' : ''}`}>
-        <Courtroom mood={mood} hit={run} slamming={stage === 1} />
-        {stage >= 3 && s !== null && s >= 6.5 && <div className="confetti" aria-hidden>{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 53) % 700}ms`, background: ['#ffe14d', '#ff5fae', '#7df0ff', '#d8ff4f'][i % 4] }} />)}</div>}
-      </div>
-
-      <section className="panel score">
-        <div className="who"><img src={rating.avatar} alt="" width="72" height="72" /><div><h1>@{rating.login}</h1>{rating.name && <p>{rating.name}</p>}</div></div>
-        <div className="big" aria-hidden>{s === null ? '--' : shown.toFixed(1)}<small>/10</small></div>
-        <div className="rank">{stage >= 3 && <><strong className="stamp">{rating.rank}</strong><p>{rating.line}</p></>}</div>
-        <p className="sr" role="status">{stage >= 3 ? (s === null ? 'No score given' : `Score ${s} out of 10, ${rating.rank}`) : ''}</p>
-        <div className="actions">
-          {stage < LAST ? <button className="btn quiet" onClick={() => { clearTimeout(timer.current); setStage(LAST); }}>Skip</button> : <>
-            {share}
-            <button className="btn quiet" onClick={replay}>Replay</button>
-          </>}
-          <span role="status">{notice}</span>
+    <main>
+      <section className="hero split">
+        <Sky />
+        <div className="bench">
+          <Judge mood={mood} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
+          <div className={`glass verdict ${stage}`}>
+            <div className="who"><img src={rating.avatar} alt="" width="52" height="52" /><div><h1>{rating.login}</h1><p>{[rating.name, rating.role].filter(Boolean).join(', ')}</p></div></div>
+            <div className="score" aria-hidden>{s === null ? <b>--</b> : <><b>{shown.toFixed(1)}</b><span>/10</span></>}</div>
+            <div className="rank"><h2>{rating.rank}</h2><p>{rating.line}</p></div>
+            <p className="sr" role="status">{done ? (s === null ? 'No score given' : `Score ${s} out of 10, ${rating.rank}`) : ''}</p>
+            {s !== null && <ul className="trio">{rating.extra.map((x) => <li key={x.id} title={x.about}><b>{x.score.toFixed(1)}</b><span>{x.label}</span></li>)}</ul>}
+            <div className="actions" ref={actions}><PostButton rating={rating} /><CopyLink rating={rating} /><a className="btn" href="#share">Get the card</a></div>
+          </div>
         </div>
       </section>
 
-      {stage >= 4 && <>
-        <section className="panel">
-          <h2>The scorecard</h2>
-          <ul className="cats">{rating.categories.map((c, i) => (
-            <li key={c.id}>
-              <div className="cat"><h3>{c.label}{c.estimate && <span className="tag">estimate</span>}</h3><Bar value={c.score} max={c.max} on={stage >= 4} delay={i * 260} /><b>{c.score}<small>/{c.max}</small></b></div>
-              {stage >= LAST && <ul className="notes">{c.good.map((t) => <li key={t.text} className="good"><Line n={t} /></li>)}{c.bad.map((t) => <li key={t.text} className="bad"><Line n={t} /></li>)}</ul>}
-            </li>
-          ))}</ul>
-        </section>
-      </>}
+      <Breakup categories={rating.categories} />
 
-      {stage >= LAST && <>
-        {s !== null && <section className="panel">
-          <h2>Player stats</h2>
-          <ul className="trio">{rating.extra.map((x) => <li key={x.id}><h3>{x.label}</h3><b>{x.score.toFixed(1)}</b><p>{x.about}</p></li>)}</ul>
-          <div className="meta"><p>Class: {rating.role}</p><p>Confidence: {rating.confidence.level}</p></div>
-          <p className="fine">{rating.confidence.why}{rating.growth && ` ${rating.growth}`}</p>
-        </section>}
-        {rating.fixes.length > 0 && <section className="panel gold">
-          <h2>How to level up</h2>
-          <ol className="fixes">{rating.fixes.map((f) => <li key={f.text}><b>+{f.gain.toFixed(1)}</b><span>{f.text}</span></li>)}</ol>
-          <p className="fine">Gains are estimates.</p>
-        </section>}
-        <section className="panel">
-          <h2>Exhibit A: the heatmap</h2>
-          <Heatmap heat={rating.heat} />
-          <p className="fine">Only active weeks count. A thousand commits in one day is still one day.{rating.topRepos.length > 0 && ` Repos inspected: ${rating.topRepos.join(', ')}.`} Judged {new Date(rating.judgedAt).toLocaleString()}; refreshed after 24 hours.</p>
-        </section>
-        {rating.flags.length > 0 && <section className="panel">
-          <h2>Worth a second look</h2>
-          <ul className="flags">{rating.flags.map((f) => <li key={f.text}><Line n={f} /></li>)}</ul>
-          <p className="fine">These are patterns, not accusations. They never lower the score, only the confidence.</p>
-        </section>}
-        <section className="panel"><h2>Share the verdict</h2><div className="actions">{share}<Coffee /><span role="status">{notice}</span></div><Search label="Who’s next?" /></section>
-      </>}
+      {rating.fixes.length > 0 && <section className="band level">
+        <h2>{reach !== null && s !== null ? <>Climb from {s.toFixed(1)} to {reach.toFixed(1)}</> : 'How to level up'}</h2>
+        <p className="lead">One step at a time. Gains are estimates.</p>
+        <ol className="stairs">{[...rating.fixes].reverse().map((f, i) => (
+          <li key={f.text} style={{ '--i': i } as React.CSSProperties}><span className="coin"><Art map={COIN} /></span><b>+{f.gain.toFixed(1)}</b><p>{f.text}</p></li>
+        ))}</ol>
+      </section>}
+
+      <Share rating={rating} />
+
+      <section className="night">
+        <Stars />
+        <div className="band"><h2>The year, after dark</h2>
+          <p className="lead">{/[1-4]/.test(rating.heat.levels) ? 'Each tower is a week. Each lit window is a day with public activity, brighter when there was more.' : 'The lights are off: no public activity this year. Private work doesn’t show up here.'}</p></div>
+        <Skyline heat={rating.heat} />
+        <div className="ground">
+          <dl className="facts band">
+            <div><dt>Confidence: {rating.confidence.level}</dt><dd>{rating.confidence.why}</dd></div>
+            {rating.topRepos.length > 0 && <div><dt>Repos inspected</dt><dd>{rating.topRepos.join(', ')}</dd></div>}
+            {rating.growth && <div><dt>Growth</dt><dd>{rating.growth}</dd></div>}
+            {rating.flags.length > 0 && <div><dt>Worth a second look</dt><dd><ul>{rating.flags.map((f) => <li key={f.text}><Line n={f} /></li>)}</ul>These are patterns, not accusations. They never lower the score, only the confidence.</dd></div>}
+            <div><dt>Judged</dt><dd>{new Date(rating.judgedAt).toLocaleString()}. Refreshed after 24 hours.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section className="band next"><h2>Who’s next?</h2><Search /></section>
+
+      <div className={dock ? 'dock on' : 'dock'} inert={!dock}>
+        <p><b>{s === null ? '--' : s.toFixed(1)}</b><span>{rating.rank}</span></p>
+        <PostButton rating={rating} /><CopyLink rating={rating} />
+      </div>
     </main>
   );
 }

@@ -10,8 +10,7 @@
     "calibrate": "tsx scripts/calibrate.ts"
   },
   "dependencies": {
-    "@fontsource/press-start-2p": "^5.0.18",
-    "@fontsource/vt323": "^6.0.2",
+    "@fontsource-variable/geist": "^6.0.2",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
