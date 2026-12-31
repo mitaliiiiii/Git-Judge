@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { CourtError } from '../lib/errors';
 import { rate, savedRating } from '../lib/rate';
-import { write } from '../lib/store';
+import { judgedTotal, write } from '../lib/store';
 
 // A pretend GitHub, to see how the site behaves under load and when GitHub misbehaves.
 process.env.GITHUB_TOKEN = 'test';
@@ -90,4 +90,10 @@ test('opting out deletes the saved report', async () => {
 test('if GraphQL breaks, the slower route still gives a report', async () => {
   mode = 'graphql-broken';
   assert.equal((await rate('slow', quiet)).login, 'slow');
+});
+test('the counter counts each profile once, whatever the capitals', async () => {
+  const before = await judgedTotal();
+  await rate('Counted', quiet); await rate('counted', quiet);
+  await assert.rejects(rate('ghost', quiet));
+  assert.equal(await judgedTotal(), before + 1);
 });

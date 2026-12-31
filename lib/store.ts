@@ -55,3 +55,18 @@ export async function allow(who: string, limit: number): Promise<boolean> {
     return n <= limit;
   });
 }
+
+// How many different profiles were judged. Redis keeps a HyperLogLog: about 1% off at worst, tiny, and it stores no names.
+const JUDGED = 'stats:judged', judgedHere = new Set<string>();
+export const countJudged = (login: string) => either(() => redis('PFADD', JUDGED, login.toLowerCase()), () => judgedHere.add(login.toLowerCase()));
+export const judgedTotal = (): Promise<number> => either(async () => {
+  const n: number = await redis('PFCOUNT', JUDGED);
+  if (n && !(await claim('stats:recount', 86_400))) return n;
+  // Once a day, and the first time, add whoever has a saved report, so nobody judged before the counter existed is missed.
+  for (let at = '0', i = 0; i < 50; i++) {
+    const [next, keys]: [string, string[]] = await redis('SCAN', at, 'MATCH', 'rating:*', 'COUNT', 500);
+    if (keys.length) await redis('PFADD', JUDGED, ...new Set(keys.map((k) => k.split(':')[2])));
+    if ((at = String(next)) === '0') break;
+  }
+  return redis('PFCOUNT', JUDGED);
+}, () => judgedHere.size);

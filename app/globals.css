@@ -76,6 +76,8 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px 36px;padding:44px
 .green{color:light-dark(#15803d,#5fe08d)}.red{color:light-dark(#b91c1c,#ff8f86)}.ink{color:var(--ink)}.think .stamp,.count .stamp{opacity:0}.slam .stamp{animation:stamp .34s cubic-bezier(.5,0,.9,.5)}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:22px;border-top:1px solid light-dark(#0f1a331f,#ffffff24)}.trio li{display:flex;flex-direction:column}.trio b{font-size:26px;font-weight:620;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}.trio span{color:var(--mute);font-size:15px}
 
+.tally{display:flex;align-items:center;gap:6px;margin-top:18px;color:var(--mute);font-size:15px}.tally b{color:var(--ink);font-weight:620;font-variant-numeric:tabular-nums}.tally i{width:8px;height:8px;margin-right:4px;border-radius:2px;background:var(--hot);animation:twinkle 2.4s steps(4) infinite}
+
 /* Home: one toy, seven shapes */
 .shelf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,9vw,140px);align-items:center;margin:clamp(56px,7vw,104px) 0}
 .plinth{display:block;padding:0;border:0;background:none}.plinth .voxel{width:min(300px,62%);aspect-ratio:1;margin:0 auto}

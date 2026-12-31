@@ -2,7 +2,7 @@ import type { Rating } from './types';
 import { CourtError, type Code } from './errors';
 import { collect } from './github';
 import { scoreEvidence } from './score';
-import { claim, read, remove, write } from './store';
+import { claim, countJudged, read, remove, write } from './store';
 
 const FRESH = 86_400_000;       // reuse a report for a day
 const KEEP = 30 * 86_400;       // keep it a month, for shared links and for when GitHub is unavailable
@@ -54,7 +54,7 @@ async function judge(username: string, step: Step): Promise<Rating> {
     await enter(step);
     try {
       const rating = scoreEvidence(await collect(username, step));
-      await write(k, rating, KEEP);
+      await Promise.all([write(k, rating, KEEP), countJudged(username)]);
       return rating;
     } finally { leave(); }
   } catch (e) {

@@ -1,4 +1,5 @@
 import { Judge, Mesh } from '@/components/Judge';
+import Count from '@/components/Count';
 import Search from '@/components/Search';
 import Shelf from '@/components/Shelf';
 
@@ -12,7 +13,7 @@ export default function Home() {
         <div className="say">
           <h1>Your GitHub, on trial</h1>
           <p>One username in. A score out of 10 and the evidence behind it out. No login.</p>
-          <div className="glass"><Search samples /></div>
+          <div className="glass"><Search samples /><Count /></div>
         </div>
         <Judge heckle lines={LINES} />
       </section>
