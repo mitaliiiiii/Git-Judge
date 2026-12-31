@@ -22,7 +22,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ username: 
     <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', fontFamily: 'Geist', fontWeight: 500, color: INK, backgroundImage: 'linear-gradient(180deg, #1a5cf0 0%, #4f9bff 55%, #a8d8ff 100%)' }}>
       <img src={cloud} width={300} height={90} style={{ position: 'absolute', left: -130, top: 196 }} />
       <img src={cloud} width={150} height={45} style={{ position: 'absolute', left: 345, top: 128 }} />
-      <div style={{ position: 'absolute', left: 56, top: 48, display: 'flex', color: '#fff', fontWeight: 700, fontSize: 30, letterSpacing: -0.6 }}>Commit &amp; Punishment</div>
+      <div style={{ position: 'absolute', left: 56, top: 48, display: 'flex', color: '#fff', fontWeight: 700, fontSize: 30, letterSpacing: -0.6 }}>Git-Judge</div>
       <img src={owl} width={408} height={374} style={{ position: 'absolute', left: 60, bottom: 0 }} />
 
       <div style={{ position: 'absolute', right: 44, top: 44, bottom: 44, width: 636, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '36px 42px', borderRadius: 40, background: 'rgba(255,255,255,0.94)', border: '2px solid #fff' }}>

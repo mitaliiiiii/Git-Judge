@@ -8,7 +8,7 @@ import Theme from '@/components/Theme';
 const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: 'Commit & Punishment', template: '%s | Commit & Punishment' },
+  title: { default: 'Git-Judge', template: '%s | Git-Judge' },
   description: 'Type a GitHub username and a pixel owl judges it out of 10, with reasons. No login.',
 };
 export const viewport: Viewport = {
@@ -21,7 +21,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Sets a saved day or night choice before anything is drawn. */}
       <script dangerouslySetInnerHTML={{ __html: "try{const t=localStorage.theme;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}" }} />
       <header>
-        <Link href="/" className="brand"><img src="/icon.svg" alt="" width="28" height="28" />Commit &amp; Punishment</Link>
+        <Link href="/" className="brand"><img src="/icon.svg" alt="" width="28" height="28" />Git-Judge</Link>
         <nav><Link href="/#scoring">How it scores</Link><Theme /></nav>
       </header>
       {children}

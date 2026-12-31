@@ -6,7 +6,7 @@ import { PROFILE, reposQuery } from './queries';
 import { countsAsOutside, isTrivial, pickTop } from './score';
 
 const API = 'https://api.github.com';
-const AGENT = 'commit-and-punishment';
+const AGENT = 'git-judge';
 const headers = (): Record<string, string> => ({
   accept: 'application/vnd.github+json', 'user-agent': AGENT,
   ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),

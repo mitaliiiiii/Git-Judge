@@ -1,4 +1,4 @@
-# Commit & Punishment
+# Git-Judge
 
 Type a GitHub username and a pixel owl judges it out of 10, with reasons. No login.
 
