@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: 'Type a GitHub username and a pixel owl judges it out of 10, with reasons. No login.',
 };
 export const viewport: Viewport = {
-  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f4f6' }, { media: '(prefers-color-scheme: dark)', color: '#0d0f14' }],
+  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f4f6' }, { media: '(prefers-color-scheme: dark)', color: '#120a1d' }],
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
