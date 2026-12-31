@@ -10,7 +10,7 @@ const AT_ONCE = 8, LINE = 60;   // cases judged at the same time, and waiting, p
 const CLOSED = 'court:closed';
 type Step = (s: string) => void;
 
-const key = (u: string) => `rating:v4:${u.toLowerCase()}`;
+const key = (u: string) => `rating:v5:${u.toLowerCase()}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isFresh = (r: Rating | null): r is Rating => !!r && Date.now() - +new Date(r.judgedAt) < FRESH;
 

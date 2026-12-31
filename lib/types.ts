@@ -29,7 +29,7 @@ export type Rating = {
   score: number | null; rank: string; line: string; role: string;
   confidence: { level: 'High' | 'Medium' | 'Low'; why: string };
   extra: { id: string; label: string; score: number; about: string }[];
-  categories: Category[]; fixes: { text: string; gain: number }[];
+  categories: Category[]; fixes: { area: string; text: string; gain: number }[];
   flags: Note[]; growth: string | null;
   topRepos: string[];
   /** One digit (0-4) per day from `from` onwards. Compact, because every saved report carries it. */

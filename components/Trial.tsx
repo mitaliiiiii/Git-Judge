@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Breakup from './Breakup';
 import { Judge, Mesh } from './Judge';
-import Level from './Level';
 import Search from './Search';
 import Share, { CopyLink, PostButton } from './Share';
 import Skyline from './Skyline';
+import Tips from './Tips';
 import { verdictFor } from './verdict';
 import type { Note, Rating, StreamEvent } from '@/lib/types';
 
@@ -151,7 +151,7 @@ export default function Trial({ username }: { username: string }) {
 
       <Breakup categories={rating.categories} />
 
-      {rating.fixes.length > 0 && s !== null && <Level score={s} fixes={rating.fixes} />}
+      {rating.fixes.length > 0 && s !== null && <Tips login={rating.login} fixes={rating.fixes} />}
 
       <Share rating={rating} />
 

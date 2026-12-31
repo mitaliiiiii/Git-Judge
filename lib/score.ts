@@ -27,6 +27,13 @@ export function prWeight(p: OutsidePR): number {
   return reach * size;
 }
 
+/** The biggest gains first, with at most two from one area so the advice isn't all about the same thing. */
+function topFixes(all: Rating['fixes']): Rating['fixes'] {
+  const used: Record<string, number> = {};
+  return all.map((f) => ({ ...f, gain: Math.round(f.gain) / 10 })).filter((f) => f.gain >= 0.1).sort((a, b) => b.gain - a.gain)
+    .filter((f) => (used[f.area] = (used[f.area] ?? 0) + 1) <= 2).slice(0, 5);
+}
+
 export function rankFor(score: number): [string, string] {
   if (score >= 9) return ['Final boss', 'The court rises for you.'];
   if (score >= 8) return ['Raid boss', 'Deep, proven work that other people rely on.'];
@@ -48,7 +55,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   const weigh = (f: (s: (typeof seen)[number]) => number) => seen.reduce((t, s, i) => t + f(s) * WEIGHTS[i], 0);
   const role = detectRole(seen, originals);
   const cats: Category[] = [];
-  const fixes: { text: string; gain: number }[] = [];
+  const fixes: Rating['fixes'] = [];
   const add = (id: string, label: string, max: number, score: number, good: Note[], bad: Note[], estimate = false) => {
     const c = { id, label, max, estimate, score: Math.round(clamp(score / max) * max * 10) / 10, good, bad };
     cats.push(c);
@@ -68,7 +75,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
     seen.filter((s) => !s.linked).forEach((s) => bad.push({ text: `${s.repo.name} counts half: none of its commits are linked to this account`, url: `${gh}/${s.repo.name}/commits` }));
   } else bad.push({ text: 'No original public repos to inspect' });
   const projects = add('projects', 'Project quality', 25, 25 * weigh((s) => s.value), good, bad);
-  seen.forEach((s, i) => Object.values(s.c).forEach((c) => c.fix && c.part < 0.95 && fixes.push({ text: c.fix, gain: 25 * WEIGHTS[i] * c.max * (1 - c.part) })));
+  seen.forEach((s, i) => Object.values(s.c).forEach((c) => c.fix && c.part < 0.95 && fixes.push({ area: 'Project quality', text: c.fix, gain: 25 * WEIGHTS[i] * c.max * (1 - c.part) })));
 
   // 2. Engineering practices (20): messages 6, PRs 4, reviews 3, issues 2, CI 3, code quality 2
   good = []; bad = [];
@@ -87,8 +94,8 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   const env = seen.find((s) => s.envFile);
   if (env) bad.push({ text: `An environment file is committed in ${env.repo.name}. Check it for secrets`, url: file(env, env.envFile!) });
   const practices = add('practices', 'Engineering practices', 20, 6 * share * volume + teamwork + 3 * weigh((s) => (s.ciPath ? 1 : 0)) + 2 * quality - (env ? 1 : 0), good, bad);
-  if (msgs.length && share < 0.8) fixes.push({ text: 'Write commit messages that say what changed and why', gain: 6 * (0.9 - share) * volume });
-  seen.forEach((s, i) => !s.ciPath && fixes.push({ text: `Run checks automatically on ${s.repo.name} with GitHub Actions`, gain: 3 * WEIGHTS[i] + (s.testPath ? WEIGHTS[i] : 0) }));
+  if (msgs.length && share < 0.8) fixes.push({ area: 'Engineering practices', text: 'Write commit messages that say what changed and why', gain: 6 * (0.9 - share) * volume });
+  seen.forEach((s, i) => !s.ciPath && fixes.push({ area: 'Engineering practices', text: `Run checks automatically on ${s.repo.name} with GitHub Actions`, gain: 3 * WEIGHTS[i] + (s.testPath ? WEIGHTS[i] : 0) }));
 
   // 3. External validation (15): merged PRs 11, community 4. Stars alone can't carry it.
   good = []; bad = [];
@@ -106,7 +113,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   (stars + forks >= 10 ? good : bad).push({ text: `${plural(stars, 'star')} and ${plural(forks, 'fork')} on original repos` });
   const prPart = 1 - Math.exp(-reach / 10);
   const outside = add('outside', 'External validation', 15, 11 * prPart + 4 * clamp(Math.log10(stars + 2 * forks + 1) / 3), good, bad);
-  if (merged < 5) fixes.push({ text: 'Get one real code change merged into an established project you use', gain: 11 * (Math.exp(-reach / 10) - Math.exp(-(reach + 2) / 10)) });
+  if (merged < 5) fixes.push({ area: 'External validation', text: 'Get one real code change merged into an established project you use', gain: 11 * (Math.exp(-reach / 10) - Math.exp(-(reach + 2) / 10)) });
 
   // 4. Consistency (15): weeks 7, months 3, years 3, maintenance 2. Targets shrink for new accounts.
   good = []; bad = [];
@@ -120,7 +127,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   if (ageYears < 1) good.push({ text: 'New account, so the targets are scaled down' });
   (maintained.length ? good : bad).push({ text: `${plural(maintained.length, 'project')} still being updated 3+ months after starting` });
   const consistency = add('consistency', 'Consistency', 15, 7 * clamp(weeks / weekGoal) + 3 * clamp(months / monthGoal) + 3 * clamp(span / yearGoal) + 2 * clamp(maintained.length / 3), good, bad);
-  if (weeks < weekGoal * 0.8) fixes.push({ text: 'Work in smaller, regular steps: ten more active weeks', gain: 7 * (clamp((weeks + 10) / weekGoal) - weeks / weekGoal) });
+  if (weeks < weekGoal * 0.8) fixes.push({ area: 'Consistency', text: 'Work in smaller, regular steps: ten more active weeks', gain: 7 * (clamp((weeks + 10) / weekGoal) - weeks / weekGoal) });
 
   // 5. Technical depth (15): topics 10, size of the biggest codebase with history 3, code quality 2
   good = []; bad = [];
@@ -144,7 +151,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   const depth = add('depth', 'Technical depth', 15, 10 * clamp(topicScore / TOPIC_GOAL) + 3 * biggest + 2 * quality, good, bad, true);
   if (topicScore < TOPIC_GOAL) {
     const weak = missing[0] ?? light.find((t) => core.includes(t.name))?.name ?? light[0]?.name;
-    if (weak) fixes.push({ text: `Go deeper on ${weak === 'APIs' ? 'API design' : weak.toLowerCase()} in one project, over many small commits`, gain: 10 * (clamp((topicScore + 0.5) / TOPIC_GOAL) - topicScore / TOPIC_GOAL) });
+    if (weak) fixes.push({ area: 'Technical depth', text: `Go deeper on ${weak === 'APIs' ? 'API design' : weak.toLowerCase()} in one project, over many small commits`, gain: 10 * (clamp((topicScore + 0.5) / TOPIC_GOAL) - topicScore / TOPIC_GOAL) });
   }
 
   // 6. Profile (5)
@@ -155,7 +162,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
   ];
   const has = items.filter((i) => i[0]), not = items.filter((i) => !i[0]);
   add('profile', 'Profile quality', 5, (5 * has.length) / items.length, has.length ? [{ text: `Has: ${has.map((i) => i[1]).join(', ')}`, url: gh }] : [], not.length ? [{ text: `Missing: ${not.map((i) => i[1]).join(', ')}` }] : []);
-  not.forEach((i) => fixes.push({ text: i[2], gain: 5 / items.length }));
+  not.forEach((i) => fixes.push({ area: 'Profile quality', text: i[2], gain: 5 / items.length }));
 
   // 7. Testing and reliability (5): tests 2, amount 1, CI runs them 1, error handling 0.5, releases 0.5
   good = []; bad = [];
@@ -196,7 +203,7 @@ export function scoreEvidence(e: Evidence, now = new Date()): Rating {
       { id: 'engineer', label: 'Engineer', score: ten(0.45 * depth + 0.4 * practices + 0.15 * testing), about: 'Depth, code quality and practices' },
     ],
     categories: cats, flags, growth,
-    fixes: fixes.map((f) => ({ ...f, gain: Math.round(f.gain) / 10 })).filter((f) => f.gain >= 0.1).sort((a, b) => b.gain - a.gain).slice(0, 4),
+    fixes: topFixes(fixes),
     topRepos: seen.map((s) => s.repo.name), heat: { from: e.days[0]?.date ?? '', levels: e.days.map((d) => d.level).join('') },
   };
 }

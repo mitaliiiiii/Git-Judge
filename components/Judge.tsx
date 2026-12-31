@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CLOUD, rects } from './pixels';
 import Voxel, { type Toy } from './Voxel';
+import Sky from './Sky';
 
 export function Art({ map, className }: { map: string[]; className?: string }) {
   return <svg className={className} viewBox={`0 0 ${map[0].length} ${map.length}`} shapeRendering="crispEdges" aria-hidden>{rects(map).map((r) => <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}</svg>;
@@ -31,5 +32,5 @@ export function Judge({ lines, heckle = false, thinking = false, slamming = fals
 
 /** The coloured light behind the glass. Everything outside a stage stays neutral. */
 export function Mesh({ clouds = false }: { clouds?: boolean }) {
-  return <div className="mesh" aria-hidden><i /><i /><i /><i />{clouds && <><Art map={CLOUD} className="cloud a" /><Art map={CLOUD} className="cloud b" /></>}</div>;
+  return <div className="mesh" aria-hidden><i /><i /><i /><i />{clouds && <><Art map={CLOUD} className="cloud a" /><Art map={CLOUD} className="cloud b" /></>}<Sky horizon={clouds} /></div>;
 }

@@ -83,7 +83,7 @@ class Toy {
     const sun = new THREE.DirectionalLight('#fff6ea', 3.1);
     sun.position.set(-14, 26, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.18; sun.shadow.radius = 3;
     Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
-    const rim = new THREE.DirectionalLight('#7fb4ff', 1.6);
+    const rim = new THREE.DirectionalLight('#c9a4ff', 1.6);
     rim.position.set(24, 4, -14);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#8fa3c8', 1.35), sun, rim, this.root);
     this.build(o.model);

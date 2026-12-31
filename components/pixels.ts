@@ -1,7 +1,7 @@
 // The judge and the clouds are small pixel maps, so there are no image files and the share card can reuse them.
 export const PAL: Record<string, string> = {
-  W: '#ffffff', w: '#ccd8ea', B: '#ff8a3d', b: '#e0662a', K: '#10182e', E: '#ffffff', Y: '#ffd53d', y: '#f0a51e',
-  R: '#17213f', r: '#33436f', C: '#ffffff', M: '#a85a2c', m: '#7c3d1c', L: '#cf8048', c: '#ffffff', d: '#d9ecff',
+  W: '#ffffff', w: '#dccfee', B: '#f7939c', b: '#d9647f', F: '#ff8a3d', K: '#10182e', E: '#ffffff', Y: '#ffd53d', y: '#f0a51e',
+  R: '#33205f', r: '#6a4a9e', C: '#ffffff', M: '#a85a2c', m: '#7c3d1c', L: '#cf8048', c: '#ffffff', d: '#d9ecff',
   N: '#1a5cf0', n: '#7db5ff', G: '#35c987', g: '#1c9561', P: '#ff6b7d', p: '#d63a55', T: '#e9b06c', t: '#c4854a', u: '#8f5a2c',
 };
 // Left half of the owl; the right half is mirrored.
@@ -26,7 +26,7 @@ export const ICONS: Record<string, string[]> = {
   projects: ['.....KK.....', '....KPPK....', '...KPPPPK...', '..KPPPPPPK..', '.KPPPPPPPPK.', 'KKKKKKKKKKKK', '.KWWWWWWWWK.', '.KWnnWKKWWK.', '.KWnnWKMKWK.', '.KWWWWKMKWK.', '.KWWWWKMKWK.', '.KKKKKKKKKK.'],
   practices: ['....KKKK....', '.KK.KwwK.KK.', 'KwwKKwwKKwwK', 'KwwwwwwwwwwK', '.KwwwKKwwwK.', 'KKwwKYYKwwKK', 'KKwwKYYKwwKK', '.KwwwKKwwwK.', 'KwwwwwwwwwwK', 'KwwKKwwKKwwK', '.KK.KwwK.KK.', '....KKKK....'],
   outside: ['...KKKKKK...', '..KnnGGnnK..', '.KnGGGGnnnK.', 'KnnGGGnnnnnK', 'KnnnGnnnGGnK', 'KnnnnnnGGGGK', 'KnGGnnnGGGnK', 'KnGGGnnnGGnK', 'KnnGGnnnnnnK', '.KnGnnnnnnK.', '..KnnnnnnK..', '...KKKKKK...'],
-  consistency: ['.....KK.....', '....KPK.....', '....KPPK....', '...KPPPK.K..', '..KPPPPPKPK.', '.KPPBBPPPPK.', '.KPBBBBPPPK.', 'KPPBYYBBPPPK', 'KPBBYYYBBPPK', 'KPBYYWYYBPPK', '.KPBYWWYBPK.', '..KKKKKKKK..'],
+  consistency: ['.....KK.....', '....KPK.....', '....KPPK....', '...KPPPK.K..', '..KPPPPPKPK.', '.KPPFFPPPPK.', '.KPFFFFPPPK.', 'KPPFYYFFPPPK', 'KPFFYYYFFPPK', 'KPFYYWYYFPPK', '.KPFYWWYFPK.', '..KKKKKKKK..'],
   depth: ['............', '..KKKKKKKK..', '.KnWnnnnNNK.', 'KnWnnnnnnNNK', 'KKKKKKKKKKKK', '.KnnWnnNNNK.', '.KnnWnnNNNK.', '..KnnWnNNK..', '...KnnnNK...', '....KnNK....', '.....KK.....', '............'],
   profile: ['KKKKKKKKKKKK', 'KNNNNNNNNNNK', 'KWWWWWWWWWWK', 'KWWKKKWWWWWK', 'KWKBBBKWNNWK', 'KWKBBBKWWWWK', 'KWWKKKWWNNWK', 'KWKRRRKWWWWK', 'KKRRRRRKNNWK', 'KWWWWWWWWWWK', 'KWWWWWWWWWWK', 'KKKKKKKKKKKK'],
   testing: ['.KKKKKKKKKK.', 'KGGGGGGggggK', 'KGGGGGGgggWK', 'KGGGGGGggWWK', 'KGWGGGGgWWgK', 'KGWWGGGWWggK', 'KGGWWGWWgggK', '.KGGWWWgggK.', '.KGGGWGgggK.', '..KGGGgggK..', '...KGGggK...', '....KKKK....'],

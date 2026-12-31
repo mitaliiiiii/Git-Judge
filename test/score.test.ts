@@ -68,3 +68,11 @@ test('technical depth rewards history and variety, not one keyword or a one-shot
   assert.ok(f(rich, 50) > f(rich, 1) + 4);
   assert.ok(f(rich, 50) > f('postgres '.repeat(50), 50) + 4);
 });
+
+test('improvement tips cover different areas', () => {
+  const repos = ['one', 'two', 'three', 'four'].map((name) => repo({ name }));
+  const { fixes } = scoreEvidence(ev({ repos, top: repos.map((r) => deep(r)) }), now);
+  const areas = fixes.map((f) => f.area);
+  assert.ok(new Set(areas).size >= 3);
+  assert.ok(areas.every((a) => areas.filter((b) => b === a).length <= 2));
+});
