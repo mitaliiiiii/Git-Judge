@@ -52,7 +52,7 @@ Import the repo in Vercel and set these environment variables, then redeploy:
 | `GITHUB_TOKEN` | Yes |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL`, `KV_REST_API_TOKEN`) | Yes for real traffic: servers share reports and limits through it |
 | `NEXT_PUBLIC_SITE_URL` | If you use your own domain |
-| `NEXT_PUBLIC_COFFEE_URL` | Optional; shows the coffee button |
+| `NEXT_PUBLIC_COFFEE_URL` | Optional; another page for the coffee button, or `off` to hide it |
 
 Reports are reused for 24 hours and kept for 30 days, so shared links keep their preview and there is something to show if GitHub is down.
 
