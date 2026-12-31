@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { parsePins } from '../lib/github';
 import { countsAsOutside, pickTop, scoreEvidence } from '../lib/score';
 import { parseCalendar } from '../lib/github';
 import { cleanUsername } from '../lib/username';
@@ -75,4 +76,19 @@ test('improvement tips cover different areas', () => {
   const areas = fixes.map((f) => f.area);
   assert.ok(new Set(areas).size >= 3);
   assert.ok(areas.every((a) => areas.filter((b) => b === a).length <= 2));
+});
+
+test('a pinned repo beats a similar one, but not a clearly stronger one', () => {
+  const repos = [repo({ name: 'a' }), repo({ name: 'b' }), repo({ name: 'c' }), repo({ name: 'famous', stars: 5000 }), repo({ name: 'pinned' })];
+  assert.ok(!pickTop(repos, 'sam').some((r) => r.name === 'pinned'));
+  const picked = pickTop(repos, 'sam', ['pinned']).map((r) => r.name);
+  assert.deepEqual(picked.slice(0, 2), ['famous', 'pinned']);
+  assert.ok(!pickTop([repo({ name: 'mine', fork: true })], 'sam', ['mine']).length, 'pinning a fork does not make it original');
+});
+test('only real pins are read from a profile page', () => {
+  const box = (href: string) => `<div class="pinned-item-list-item-content"><a href="${href}">x</a></div>`;
+  const page = (title: string) => `<div class="js-pinned-items-reorder-container"><h2> ${title} <span></span></h2>${box('/Sam/app')}${box('/other/lib')}</div>`;
+  assert.deepEqual(parsePins(page('Pinned'), 'sam'), { count: 2, names: ['app'] });
+  assert.deepEqual(parsePins(page('Popular repositories'), 'sam'), { count: 0, names: [] });
+  assert.equal(parsePins('', 'sam'), null);
 });

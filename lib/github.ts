@@ -105,7 +105,8 @@ async function collectFast(username: string, step: Step): Promise<Evidence> {
     description: r.description, homepage: r.homepageUrl || null, hasPages: !!r.pages || /\.github\.io$/i.test(r.name), license: !!r.licenseInfo, createdAt: r.createdAt, pushedAt: r.pushedAt ?? r.createdAt,
   }));
 
-  const picked = pickTop(repos, login);
+  const pins: string[] = (u.pinnedItems.nodes ?? []).filter((p: any) => p?.owner?.login === login).map((p: any) => p.name);
+  const picked = pickTop(repos, login, pins);
   if (picked.length) step(`Inspecting ${picked.map((r) => r.name).join(', ')}`);
   const [info, ...trees] = await Promise.all([
     picked.length ? graphql(reposQuery(picked.length), { login, id: u.id, ...Object.fromEntries(picked.map((r, i) => [`n${i}`, r.name])) }) : null,
@@ -139,12 +140,19 @@ async function calendar(login: string): Promise<Day[]> {
   if (!days.length) throw new CourtError('upstream', "GitHub's heatmap didn't load.", 20);
   return days;
 }
-/** null = unknown, which never costs points. */
-async function pinnedCount(login: string): Promise<number | null> {
+/** Reads the pinned repos from a profile page. null = unknown, which never costs points. */
+export function parsePins(html: string, login: string): { count: number; names: string[] } | null {
+  // With nothing pinned, GitHub shows "Popular repositories" in the same boxes. Those are its choice, not the owner's.
+  if (/>\s*Popular repositories\s*</.test(html)) return { count: 0, names: [] };
+  if (!html.includes('js-pinned-items-reorder-container') && !html.includes('user-profile')) return null;
+  const items = html.split('pinned-item-list-item-content').slice(1);
+  const own = items.map((x) => x.match(/href="\/([^/"]+)\/([^/"]+)"/)).filter((m) => m?.[1].toLowerCase() === login.toLowerCase());
+  return { count: items.length, names: own.map((m) => m![2]) };
+}
+async function readPins(login: string) {
   try {
     const res = await fetch(`https://github.com/${login}`, { headers: { 'user-agent': AGENT }, cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    const html = res.ok ? await res.text() : '';
-    return html.includes('js-pinned-items-reorder-container') || html.includes('user-profile') ? (html.match(/pinned-item-list-item-content/g) ?? []).length : null;
+    return res.ok ? parsePins(await res.text(), login) : null;
   } catch { return null; }
 }
 async function collectSlow(username: string, step: Step): Promise<Evidence> {
@@ -158,8 +166,8 @@ async function collectSlow(username: string, step: Step): Promise<Evidence> {
   step('Reading the heatmap and repo list');
   const s = searches(login);
   const q = (query: string, n = 1) => get(`/search/issues?per_page=${n}&q=${encodeURIComponent(query)}`, [422]);
-  const [repoList, days, pinned, merged, all, reviews, issues] = await Promise.all([
-    get(`/users/${login}/repos?per_page=100&sort=pushed&type=owner`), calendar(login), pinnedCount(login), q(s.merged, 50), q(s.all), q(s.reviews), q(s.issues),
+  const [repoList, days, pins, merged, all, reviews, issues] = await Promise.all([
+    get(`/users/${login}/repos?per_page=100&sort=pushed&type=owner`), calendar(login), readPins(login), q(s.merged, 50), q(s.all), q(s.reviews), q(s.issues),
   ]);
   const repos: RepoLite[] = repoList.map((r: any) => ({
     name: r.name, fork: r.fork, size: r.size, stars: r.stargazers_count, forks: r.forks_count, language: r.language, description: r.description,
@@ -167,7 +175,7 @@ async function collectSlow(username: string, step: Step): Promise<Evidence> {
   }));
 
   const top: RepoDeep[] = [];
-  for (const r of pickTop(repos, login)) {
+  for (const r of pickTop(repos, login, pins?.names)) {
     step(`Inspecting ${r.name}`);
     const base = `/repos/${login}/${r.name}`;
     const [tree, commits, releases] = await Promise.all([getTree(login, r.name), get(`${base}/commits?author=${login}&per_page=100`, [404, 409]), get(`${base}/releases?per_page=5`, [404])]);
@@ -193,7 +201,7 @@ async function collectSlow(username: string, step: Step): Promise<Evidence> {
   step('The judge is deciding');
   return {
     login, name: user.name, avatar: user.avatar_url, bio: user.bio, blog: user.blog || null, createdAt: user.created_at,
-    repos, top, days, pinned, totalPRs: all?.total_count ?? 0, reviews: reviews?.total_count ?? 0, issues: issues?.total_count ?? 0,
+    repos, top, days, pinned: pins?.count ?? null, totalPRs: all?.total_count ?? 0, reviews: reviews?.total_count ?? 0, issues: issues?.total_count ?? 0,
     outside: { total: merged?.total_count ?? 0, sample: sampled },
   };
 }

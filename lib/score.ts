@@ -13,8 +13,10 @@ export const countsAsOutside = (repo: string) => !PRACTICE.test(repo);
 export const isTrivial = (p: Pick<OutsidePR, 'title' | 'lines'>) => TRIVIAL.test(p.title) || (p.lines !== null && p.lines <= 2);
 
 /** Picks the repos worth a deep look, using only data from the repo list. */
-export function pickTop(repos: RepoLite[], login: string, n = 4): RepoLite[] {
+export function pickTop(repos: RepoLite[], login: string, pins: string[] = [], n = 4): RepoLite[] {
+  // A pin is the owner saying "judge this one". It beats a similar repo, but not one that is clearly stronger.
   const value = (r: RepoLite) =>
+    (pins.includes(r.name) ? 2 : 0) +
     1.5 * Math.log10(r.stars + 1) + (r.description ? 1 : 0) + (r.homepage || r.hasPages ? 1 : 0) + (r.language ? 1 : 0) +
     0.5 * Math.log10(r.size + 1) + 1.5 * clamp((+new Date(r.pushedAt) - +new Date(r.createdAt)) / (90 * DAY));
   return repos.filter((r) => isOriginal(r, login)).sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name)).slice(0, n);

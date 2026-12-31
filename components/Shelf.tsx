@@ -4,7 +4,7 @@ import type { Model } from './engine';
 import Voxel, { type Toy } from './Voxel';
 
 const RULES: [Model, string, number, string][] = [
-  ['projects', 'Project quality', 25, 'Your best four original repos: README, structure, demos, docs, releases and tests.'],
+  ['projects', 'Project quality', 25, 'Your best four original repos, with a boost for pinned ones: README, structure, demos, docs, releases and tests.'],
   ['practices', 'Engineering practices', 20, 'Clear commits, pull requests, reviews, issues, CI and code quality.'],
   ['outside', 'External validation', 15, 'Real changes merged into other people’s projects. Typo fixes count far less.'],
   ['consistency', 'Consistency', 15, 'Weeks and months you showed up, and projects you kept alive.'],

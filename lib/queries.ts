@@ -4,7 +4,7 @@ query Profile($login: String!, $merged: String!, $all: String!, $reviews: String
   owner: repositoryOwner(login: $login) { __typename login }
   user(login: $login) {
     id login name avatarUrl bio websiteUrl createdAt
-    pinnedItems(first: 6) { totalCount }
+    pinnedItems(first: 6) { totalCount nodes { ... on Repository { name owner { login } } } }
     contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionLevel } } } }
     repositories(first: 100, ownerAffiliations: [OWNER], privacy: PUBLIC, orderBy: { field: PUSHED_AT, direction: DESC }) {
       nodes {
