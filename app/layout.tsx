@@ -1,5 +1,6 @@
 import '@fontsource-variable/geist/wght.css';
 import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import Coffee from '@/components/Coffee';
@@ -26,6 +27,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </header>
       {children}
       <footer><Link href="/#scoring">How it scores</Link><p>Uses public GitHub data only. Not affiliated with GitHub.</p><p>Don’t want to be judged? Put <code>no-judge</code> in your GitHub bio.</p><Coffee /></footer>
+      <Analytics />
     </body></html>
   );
 }
