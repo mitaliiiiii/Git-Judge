@@ -149,6 +149,8 @@ export default function Trial({ username }: { username: string }) {
         <Judge thinking={stage === 'think' || stage === 'count'} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
       </section>
 
+      <section className="band next"><h2>Judge someone else</h2><Search /></section>
+
       <Breakup categories={rating.categories} />
 
       {rating.fixes.length > 0 && s !== null && <Tips login={rating.login} fixes={rating.fixes} />}
@@ -167,8 +169,6 @@ export default function Trial({ username }: { username: string }) {
             <div><dt>Judged</dt><dd>{new Date(rating.judgedAt).toLocaleString()}. Refreshed after 24 hours.</dd></div>
           </dl>
       </section>
-
-      <section className="band next"><h2>Who’s next?</h2><Search /></section>
 
       <div className={dock ? 'dock on' : 'dock'} inert={!dock}>
         <p><b>{s === null ? '--' : s.toFixed(1)}</b><span>{rating.rank}</span></p>
