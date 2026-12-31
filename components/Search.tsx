@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { cleanUsername } from '@/lib/username';
 
-const SAMPLES = ['torvalds', 'sindresorhus', 'shadcn'];
+const SAMPLES = ['torvalds', 'gaearon', 'shadcn'];
 
 export default function Search({ label = 'GitHub username', autoFocus = false, samples = false }: { label?: string; samples?: boolean; autoFocus?: boolean }) {
   const router = useRouter();

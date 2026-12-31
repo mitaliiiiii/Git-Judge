@@ -2,7 +2,7 @@ import type { Rating } from './types';
 import { CourtError, type Code } from './errors';
 import { collect } from './github';
 import { scoreEvidence } from './score';
-import { claim, countJudged, read, remove, write } from './store';
+import { best, claim, countJudged, dropBest, read, remove, setBest, write } from './store';
 
 const FRESH = 86_400_000;       // reuse a report for a day
 const KEEP = 30 * 86_400;       // keep it a month, for shared links and for when GitHub is unavailable
@@ -16,6 +16,11 @@ const isFresh = (r: Rating | null): r is Rating => !!r && Date.now() - +new Date
 
 export const savedRating = (u: string) => read<Rating>(key(u));
 export async function freshRating(u: string) { const r = await savedRating(u); return isFresh(r) ? r : null; }
+
+// Many people share a score like 9.3, so the three sub-scores decide the order between them.
+const points = (r: Rating) => (r.score === null ? null : r.score + r.extra.reduce((sum, x) => sum + x.score, 0) / 1000);
+/** The highest rated profiles so far. A few extra are read, in case some have expired. */
+export const topRated = async (n = 3) => (await best<Rating>(n + 5, key('*'), points)).slice(0, n).map((r) => ({ login: r.login, avatar: r.avatar, score: r.score!, rank: r.rank }));
 
 // A small waiting line, so a crowd can't open hundreds of GitHub connections at once.
 let active = 0;
@@ -54,13 +59,14 @@ async function judge(username: string, step: Step): Promise<Rating> {
     await enter(step);
     try {
       const rating = scoreEvidence(await collect(username, step));
-      await Promise.all([write(k, rating, KEEP), countJudged(username)]);
+      const p = points(rating);
+      await Promise.all([write(k, rating, KEEP), countJudged(username), p === null ? dropBest(k) : setBest(k, p)]);
       return rating;
     } finally { leave(); }
   } catch (e) {
     if (e instanceof CourtError) {
       if (e.code === 'not_found' || e.code === 'org' || e.code === 'opted_out') {
-        await Promise.all([write(miss, { code: e.code, message: e.message }, 600), remove(k)]);
+        await Promise.all([write(miss, { code: e.code, message: e.message }, 600), remove(k), dropBest(k)]);
         throw e;
       }
       // GitHub said stop: every server holds off until the limit resets.

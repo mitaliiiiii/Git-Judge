@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { CourtError } from '../lib/errors';
-import { rate, savedRating } from '../lib/rate';
-import { judgedTotal, write } from '../lib/store';
+import { rate, savedRating, topRated } from '../lib/rate';
+import { judgedTotal, setBest, write } from '../lib/store';
 
 // A pretend GitHub, to see how the site behaves under load and when GitHub misbehaves.
 process.env.GITHUB_TOKEN = 'test';
@@ -96,4 +96,14 @@ test('the counter counts each profile once, whatever the capitals', async () => 
   await rate('Counted', quiet); await rate('counted', quiet);
   await assert.rejects(rate('ghost', quiet));
   assert.equal(await judgedTotal(), before + 1);
+});
+test('the top three are the best saved reports, and people who opt out leave the list', async () => {
+  const r = await rate('base', quiet);
+  for (const [login, score] of [['gold', 9.9], ['silver', 9.8], ['bronze', 9.7], ['fourth', 9.6]] as const) {
+    await write(`rating:v5:${login}`, { ...r, login, score, judgedAt: new Date(0).toISOString() }, 999); await setBest(`rating:v5:${login}`, score);
+  }
+  assert.deepEqual((await topRated()).map((p) => p.login), ['gold', 'silver', 'bronze']);
+  bio = 'no-judge';
+  await assert.rejects(rate('gold', quiet));
+  assert.deepEqual((await topRated()).map((p) => p.login), ['silver', 'bronze', 'fourth']);
 });

@@ -149,7 +149,7 @@ export default function Trial({ username }: { username: string }) {
         <Judge thinking={stage === 'think' || stage === 'count'} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
       </section>
 
-      <section className="band next"><h2>Judge someone else</h2><Search /></section>
+      <section className="next"><div className="docket"><div><h2>Judge someone else</h2><p>A friend, a rival, your tech lead.</p></div><Search /></div></section>
 
       <Breakup categories={rating.categories} />
 

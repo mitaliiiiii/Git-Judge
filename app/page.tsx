@@ -1,5 +1,6 @@
 import { Judge, Mesh } from '@/components/Judge';
 import Count from '@/components/Count';
+import Podium from '@/components/Podium';
 import Search from '@/components/Search';
 import Shelf from '@/components/Shelf';
 
@@ -10,6 +11,7 @@ export default function Home() {
     <main>
       <section className="stage">
         <Mesh clouds />
+        <Podium />
         <div className="say">
           <h1>Your GitHub, on trial</h1>
           <p>One username in. A score out of 10 and the evidence behind it out. No login.</p>

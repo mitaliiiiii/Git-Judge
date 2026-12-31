@@ -56,6 +56,14 @@ export async function allow(who: string, limit: number): Promise<boolean> {
   });
 }
 
+async function scan(match: string, use: (keys: string[]) => Promise<unknown>) {
+  for (let at = '0', i = 0; i < 50; i++) {
+    const [next, keys]: [string, string[]] = await redis('SCAN', at, 'MATCH', match, 'COUNT', 500);
+    if (keys.length) await use(keys);
+    if ((at = String(next)) === '0') break;
+  }
+}
+
 // How many different profiles were judged. Redis keeps a HyperLogLog: about 1% off at worst, tiny, and it stores no names.
 const JUDGED = 'stats:judged', judgedHere = new Set<string>();
 export const countJudged = (login: string) => either(() => redis('PFADD', JUDGED, login.toLowerCase()), () => judgedHere.add(login.toLowerCase()));
@@ -63,10 +71,29 @@ export const judgedTotal = (): Promise<number> => either(async () => {
   const n: number = await redis('PFCOUNT', JUDGED);
   if (n && !(await claim('stats:recount', 86_400))) return n;
   // Once a day, and the first time, add whoever has a saved report, so nobody judged before the counter existed is missed.
-  for (let at = '0', i = 0; i < 50; i++) {
-    const [next, keys]: [string, string[]] = await redis('SCAN', at, 'MATCH', 'rating:*', 'COUNT', 500);
-    if (keys.length) await redis('PFADD', JUDGED, ...new Set(keys.map((k) => k.split(':')[2])));
-    if ((at = String(next)) === '0') break;
-  }
+  await scan('rating:*', (keys) => redis('PFADD', JUDGED, ...new Set(keys.map((k) => k.split(':')[2]))));
   return redis('PFCOUNT', JUDGED);
 }, () => judgedHere.size);
+
+// The saved reports with the most points, best first. Bump the version together with the one in the report keys.
+const BEST = 'stats:best:v5', SEEDED = 'stats:best:v5:seeded', bestHere = new Map<string, number>();
+export const setBest = (key: string, points: number) => either(() => redis('ZADD', BEST, points, key), () => bestHere.set(key, points));
+export const dropBest = (key: string) => either(() => redis('ZREM', BEST, key), () => bestHere.delete(key));
+export const best = <T>(n: number, match: string, points: (v: T) => number | null): Promise<T[]> => either(async () => {
+  // The first time, rank everyone who was judged before this list existed.
+  if (await claim(SEEDED, 365 * 86_400)) try {
+    await scan(match, async (keys) => {
+      for (let i = 0; i < keys.length; i += 50) {
+        const some = keys.slice(i, i + 50), values: (string | null)[] = await redis('MGET', ...some);
+        const add = values.flatMap((v, j) => { const p = v && points(JSON.parse(v)); return p ? [p, some[j]] : []; });
+        if (add.length) await redis('ZADD', BEST, ...add);
+      }
+    });
+  } catch (e) { await remove(SEEDED); throw e; }
+  const keys: string[] = await redis('ZREVRANGE', BEST, 0, n - 1);
+  if (!keys.length) return [];
+  const values: (string | null)[] = await redis('MGET', ...keys);
+  const gone = keys.filter((_, i) => !values[i]); // expired after a month
+  if (gone.length) await redis('ZREM', BEST, ...gone);
+  return values.flatMap((v) => (v ? [JSON.parse(v)] : []));
+}, () => [...bestHere].sort((a, b) => b[1] - a[1]).slice(0, n).flatMap(([k]) => { const v = memory.get(k); return v ? [JSON.parse(v)] : []; }));
