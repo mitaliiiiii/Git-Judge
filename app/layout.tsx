@@ -24,10 +24,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <script dangerouslySetInnerHTML={{ __html: "try{const t=localStorage.theme;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}" }} />
       <header>
         <Link href="/" className="brand"><img src="/icon.svg" alt="" width="28" height="28" />Git-Judge</Link>
-        <nav><Link href="/#scoring">How it scores</Link><Theme /></nav>
+        <nav><Link href="/#scoring">How it scores</Link><Coffee /><Theme /></nav>
       </header>
       {children}
-      <footer><Link href="/#scoring">How it scores</Link><p>Uses public GitHub data only. Not affiliated with GitHub.</p><p>Don’t want to be judged? Put <code>no-judge</code> in your GitHub bio.</p><Coffee /></footer>
+      <footer><Link href="/#scoring">How it scores</Link><p>Uses public GitHub data only. Not affiliated with GitHub.</p><p>Don’t want to be judged? Put <code>no-judge</code> in your GitHub bio.</p></footer>
       <Analytics />
       <SpeedInsights />
     </body></html>

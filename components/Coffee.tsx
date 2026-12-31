@@ -6,11 +6,11 @@ export default function Coffee() {
   const url = process.env.NEXT_PUBLIC_COFFEE_URL || 'https://buymeacoffee.com/meenall';
   if (!/^https:\/\//.test(url)) return null;
   return (
-    <a className="btn coffee" href={url} target="_blank" rel="noreferrer">
-      <svg viewBox="0 0 12 13" width="36" height="39" shapeRendering="crispEdges" aria-hidden>
+    <a className="btn coffee" href={url} target="_blank" rel="noreferrer" aria-label="Buy me a coffee">
+      <svg viewBox="0 0 12 13" width="28" height="30" shapeRendering="crispEdges" aria-hidden>
         {CUP.flatMap((row, y) => [...row].map((c, x) => c !== '.' && <rect key={`${x}-${y}`} className={c === 's' ? 'steam' : undefined} x={x} y={y} width="1" height="1" fill={COLOR[c]} />))}
       </svg>
-      Buy me a coffee
+      <span><i>Buy me a </i>coffee</span>
     </a>
   );
 }
