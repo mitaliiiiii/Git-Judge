@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Breakup from './Breakup';
 import { Judge, Mesh } from './Judge';
+import Podium from './Podium';
 import Search from './Search';
 import Share, { CopyLink, PostButton } from './Share';
 import Skyline from './Skyline';
@@ -109,7 +110,7 @@ export default function Trial({ username }: { username: string }) {
 
   if (error) return (
     <main>
-      <section className="stage"><Mesh clouds /><div className="glass notice">
+      <section className="stage"><Mesh clouds /><Podium slim /><div className="glass notice">
         <h1>{error.code === 'busy' ? 'Court is full' : error.code === 'upstream' ? 'Technical fault' : 'No trial today'}</h1>
         <p>{error.message}</p>
         {!!error.retryIn && <p><strong>Trying again in {wait > 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}.</strong> Keep this page open and your turn starts by itself.</p>}
@@ -120,7 +121,7 @@ export default function Trial({ username }: { username: string }) {
 
   if (!rating) return (
     <main>
-      <section className="stage"><Mesh clouds /><div className="glass notice" aria-live="polite">
+      <section className="stage"><Mesh clouds /><Podium slim /><div className="glass notice" aria-live="polite">
         <h1>Judging {username}</h1>
         <ul className="steps">{(steps.length ? steps : ['Opening the case']).map((s, i, all) => <li key={i} className={i === all.length - 1 ? 'now' : ''}>{s}</li>)}</ul>
       </div><Judge thinking lines={['Order! I’m reading.', 'Patience. Justice compiles slowly.']} /></section>
@@ -136,6 +137,8 @@ export default function Trial({ username }: { username: string }) {
     <main>
       <section className="stage">
         <Mesh clouds />
+        <Podium slim />
+        <div className="bench">
           <div className={`glass verdict ${stage}`}>
             <div className="who"><img src={rating.avatar} alt="" width="52" height="52" /><div><h1>{rating.login}</h1><p>{[rating.name, rating.role].filter(Boolean).join(', ')}</p></div></div>
             <div className="score" aria-hidden>{s === null ? <b>--</b> : <><b>{shown.toFixed(1)}</b><span>/10</span></>}<p className={`stamp ${stamp.tone}`}>{stamp.lines.map((l) => <span key={l}>{l}</span>)}</p></div>
@@ -146,10 +149,10 @@ export default function Trial({ username }: { username: string }) {
             {s !== null && <ul className="trio">{rating.extra.map((x) => <li key={x.id} title={x.about}><b>{x.score.toFixed(1)}</b><span>{x.label}</span></li>)}</ul>}
             <div className="actions" ref={actions}><PostButton rating={rating} /><CopyLink rating={rating} /><a className="btn" href="#share">Get the card</a></div>
           </div>
+          <div className="again"><h2>Judge someone else</h2><Search label="Judge someone else" hint="a friend’s username" /></div>
+        </div>
         <Judge thinking={stage === 'think' || stage === 'count'} slamming={stage === 'slam'} lines={SAYS[mood]} onPoke={() => setStage('think')} />
       </section>
-
-      <section className="next"><div className="docket"><div><h2>Judge someone else</h2><p>A friend, a rival, your tech lead.</p></div><Search /></div></section>
 
       <Breakup categories={rating.categories} />
 

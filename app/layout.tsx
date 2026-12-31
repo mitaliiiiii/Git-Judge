@@ -5,6 +5,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import Coffee from '@/components/Coffee';
+import ScoringLink from '@/components/ScoringLink';
 import Theme from '@/components/Theme';
 
 const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
@@ -24,10 +25,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <script dangerouslySetInnerHTML={{ __html: "try{const t=localStorage.theme;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}" }} />
       <header>
         <Link href="/" className="brand"><img src="/icon.svg" alt="" width="28" height="28" />Git-Judge</Link>
-        <nav><Link href="/#scoring">How it scores</Link><Coffee /><Theme /></nav>
+        <nav><ScoringLink /><Coffee /><Theme /></nav>
       </header>
       {children}
-      <footer><Link href="/#scoring">How it scores</Link><p>Uses public GitHub data only. Not affiliated with GitHub.</p><p>Don’t want to be judged? Put <code>no-judge</code> in your GitHub bio.</p></footer>
+      <footer><ScoringLink /><p>Uses public GitHub data only. Not affiliated with GitHub.</p><p>Don’t want to be judged? Put <code>no-judge</code> in your GitHub bio.</p></footer>
       <Analytics />
       <SpeedInsights />
     </body></html>
