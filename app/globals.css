@@ -1,8 +1,8 @@
-/* 60% neutral page, 30% glass and panels over the sky, 10% accent: orange by day, moonlight by night. The accent only marks what to press and what was earned. */
+/* 60% neutral page, 30% glass and panels over the sky, 10% accent: coral pink by day, moonlight by night. The accent only marks what to press and what was earned. */
 :root{
   color-scheme:light dark;
   --bg:light-dark(#f3f4f6,#150c2b);--panel:light-dark(#fff,#23173f);--ink:light-dark(#12151c,#f8f1fb);--mute:light-dark(#5a6170,#bbaaca);--line:light-dark(#dfe2e8,#3a2a5c);
-  --hot:light-dark(#ff6a1f,#ffd08a);--hot-deep:light-dark(#c94a08,#c4855a);--on-hot:light-dark(#1a0d05,#2b1238);--hot-text:light-dark(#b8420a,#ffb0d0);--track:light-dark(#e3e6eb,#3b2b5e);
+  --hot:light-dark(#ff7d88,#ffd08a);--hot-deep:light-dark(#d04a62,#c4855a);--on-hot:light-dark(#2b0d1c,#2b1238);--hot-text:light-dark(#b52f50,#ffb0d0);--track:light-dark(#e3e6eb,#3b2b5e);
   --glass:light-dark(#ffffff94,#1a0f38a8);--rim:light-dark(#ffffffd9,#ffffff2e);--shine:light-dark(#fff,#ffffff5c);
   --m0:light-dark(#dfeaf8,#1d0b38);--m1:light-dark(#2f7bff,#7a2fe0);--m2:light-dark(#79d0ff,#a52a94);--m3:light-dark(#ffa057,#f0559f);--m4:light-dark(#ffe29a,#8b3bd1);
   --gap:clamp(104px,15vw,216px);--side:max(6vw,20px,(100vw - 1180px)/2);
@@ -113,7 +113,7 @@ figure{perspective:1400px}.card{position:relative;display:block;border-radius:22
 figcaption{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}
 
 /* The year */
-.year .band{padding-bottom:0}.city{display:block;width:100%;height:auto;margin-top:clamp(56px,7vw,100px)}.t0 .wall{fill:light-dark(#d6dae2,#2a1a3c)}.t1 .wall{fill:light-dark(#dee1e8,#321f46)}.t2 .wall{fill:light-dark(#cfd4dd,#231534)}.w1{fill:light-dark(#ffe6d6,#5d3a72)}.w2{fill:light-dark(#ffc9a6,#a14d86)}.w3{fill:light-dark(#ff9a5e,#ee8ba8)}.w4{fill:light-dark(#ff6a1f,#ffd08a)}
+.year .band{padding-bottom:0}.city{display:block;width:100%;height:auto;margin-top:clamp(56px,7vw,100px)}.t0 .wall{fill:light-dark(#d6dae2,#2a1a3c)}.t1 .wall{fill:light-dark(#dee1e8,#321f46)}.t2 .wall{fill:light-dark(#cfd4dd,#231534)}.w1{fill:light-dark(#ffe0e4,#5d3a72)}.w2{fill:light-dark(#ffbcc4,#a14d86)}.w3{fill:light-dark(#ff9aa4,#ee8ba8)}.w4{fill:light-dark(#f2607a,#ffd08a)}
 .tower{transition:transform .6s var(--spring)}.tower:hover{transform:translateY(-6px)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:48px 56px;padding-block:88px 0}dt{font-weight:600}dd{margin-top:6px;color:var(--mute);overflow-wrap:anywhere}
 .next{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px clamp(56px,9vw,140px);align-items:center}
